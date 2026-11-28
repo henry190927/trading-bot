@@ -85,8 +85,9 @@
   <section class="ui-card market-overview">
         <header class="ui-card-h"><h2>{{template "icon" "pulse"}}{{t "today.market"}}</h2>
           <div class="ui-seg" id="mkt-tabs">
-            <button type="button" class="on" data-cat="all">{{t "cat.all"}}</button><button type="button" data-cat="crypto">{{t "cat.crypto"}}</button><button type="button" data-cat="metal">{{t "cat.metal"}}</button><button type="button" data-cat="stock">{{t "cat.stock"}}</button>
+            <button type="button" class="on" data-cat="all">{{t "cat.all"}}</button><button type="button" data-cat="crypto">{{t "cat.crypto"}}</button><button type="button" data-cat="metal">{{t "cat.metal"}}</button><button type="button" data-cat="stock">{{t "cat.stock"}}</button><button type="button" data-cat="watch">★ {{t "cat.watch"}}</button>
           </div>
+          <button type="button" class="ui-btn ghost sm mkt-watch-add" id="mkt-watch-add" title="{{t "chart.watchAdd"}}" aria-label="{{t "chart.watchAdd"}}">+</button>
         </header>
         <div class="dt-scroll">
           <table class="dt">
@@ -226,6 +227,27 @@
   // in place also stops the 11 logo <img> elements from being recreated on
   // every tick.
   var I18N_RG = {{t "mkt.rangeTip"}};
+  var I18N_VIEW = {{t "chart.viewOnly"}}, I18N_VIEW_TIP = {{t "chart.viewOnlyTip"}}, I18N_WATCH_EMPTY = {{t "today.watchEmpty"}};
+  function escHTML(x){ return String(x).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  // Watchlist rows (watch:true) are off the tradable list: their symbol is a
+  // catalog key ("bingx:NCSK…"), their label is display, and their cat is an
+  // asset class. Crypto and US stocks join those tabs; everything else shows
+  // under 全部 / 自選 only.
+  var WATCH_TAB = {'crypto':'crypto', 'us-stock':'stock'};
+  function tabOf(r){ return r.watch ? (WATCH_TAB[r.cat] || '') : r.cat; }
+  // 自選 = the server watchlist (the same ★ list as /chart), which holds
+  // list symbols ("ETH") as well as catalog keys.
+  var watchKeys = {};
+  function inTab(r){ return cat === 'all' || (cat === 'watch' ? !!(r.watch || watchKeys[r.symbol]) : tabOf(r) === cat); }
+  function loadWatch(items){
+    var k = {};
+    (items || []).forEach(function(it){ k[it.key] = true; });
+    watchKeys = k; builtKey = null; render(true);
+  }
+  function fetchWatch(){
+    fetch('/api/watchlist', {cache:'no-store'}).then(function(r){ return r.json(); })
+      .then(function(d){ loadWatch(d && d.items); }).catch(function(){});
+  }
   var rowEls = {};      // symbol -> {tr, px, chg, fund, rng}
   var prevPx = {};      // symbol -> last price we displayed
   var builtKey = null;  // which row set is currently in the DOM
@@ -249,18 +271,23 @@
   function build(rows){
     var body = document.getElementById('mkt-body'); if(!body) return;
     rowEls = {};
-    if(!rows.length){ body.innerHTML = '<tr><td colspan="5" class="ui-dim">—</td></tr>'; return; }
+    if(!rows.length){ body.innerHTML = '<tr><td colspan="5" class="ui-dim">'+(cat==='watch' ? escHTML(I18N_WATCH_EMPTY) : '—')+'</td></tr>'; return; }
     body.innerHTML = rows.map(function(r){
-      return '<tr data-sym="'+r.symbol+'">'+
-        '<td><a href="/chart?symbol='+r.symbol+'" class="mkt-sym">'+icon(r.symbol)+' <b>'+r.symbol+'</b></a></td>'+
+      var label = r.display || r.symbol;
+      // Only a crypto watch row has a guessable logo; the rest would 404.
+      var ico = (!r.watch || r.cat === 'crypto') ? icon(label) : '<span class="mkt-ico">•</span>';
+      var tag = r.watch ? ' <span class="ui-tag mkt-view" title="'+escHTML(I18N_VIEW_TIP)+'">'+escHTML(I18N_VIEW)+'</span>' : '';
+      return '<tr data-sym="'+escHTML(r.symbol)+'">'+
+        '<td><a href="/chart?symbol='+encodeURIComponent(r.symbol)+'" class="mkt-sym">'+ico+' <b>'+escHTML(label)+'</b>'+tag+'</a></td>'+
         '<td class="num mkt-px"><span class="mkt-px-val"></span></td>'+
         '<td class="num mkt-chg"></td>'+
         '<td class="num mkt-fund"></td>'+
         '<td class="mkt-rng"><span class="rg-lo ui-num"></span><span class="ui-range"><b></b><i></i></span><span class="rg-hi ui-num"></span><span class="rg-pos ui-num"></span></td>'+
       '</tr>';
     }).join('');
-    rows.forEach(function(r){
-      var tr = body.querySelector('tr[data-sym="'+r.symbol+'"]');
+    var trs = body.querySelectorAll('tr[data-sym]');
+    rows.forEach(function(r, i){
+      var tr = trs[i];
       if(!tr) return;
       rowEls[r.symbol] = {
         tr: tr,
@@ -321,7 +348,7 @@
   }
 
   function render(silent){
-    var rows = last.filter(function(r){ return cat==='all' || r.cat===cat; });
+    var rows = last.filter(inTab);
     var key = cat + '|' + rows.map(function(r){ return r.symbol; }).join(',');
     var rebuilt = false;
     if(key !== builtKey){ build(rows); builtKey = key; rebuilt = true; }
@@ -330,14 +357,17 @@
     paint(rows, silent || rebuilt);
   }
 
-  // The snapshot also carries /chart's watchlist rows (watch:true, off the
-  // tradable list); this table is the list only.
-  function listRows(rows){ return rows.filter(function(r){ return !r.watch; }); }
+  // The snapshot also carries the watchlist's off-list rows (watch:true);
+  // they show after the list rows, in the same table.
+  window.onWatchAdded = function(items){ loadWatch(items); poll(); };
+  fetchWatch();
+  var wa = document.getElementById('mkt-watch-add');
+  if (wa) wa.addEventListener('click', function(){ if (window.cmdkOpen) window.cmdkOpen('add'); });
 
   function poll(){
     fetch('/api/tickers?_='+Date.now(), {cache:'no-store'})
       .then(function(r){ return r.json(); })
-      .then(function(d){ last = listRows((d && d.tickers) || []); render(false); markUpdated(); })
+      .then(function(d){ last = (d && d.tickers) || []; render(false); markUpdated(); })
       .catch(function(){});
   }
   // ── Transport ────────────────────────────────────────────────────────
@@ -622,7 +652,7 @@
       // to stop the fallback. Tearing the poller down on open() would strand
       // the table if a proxy buffered the stream into silence.
       if(!sseAlive){ sseAlive = true; stopPolling(); }
-      last = listRows(d.tickers);
+      last = d.tickers;
       render(false);
       markUpdated();
     });

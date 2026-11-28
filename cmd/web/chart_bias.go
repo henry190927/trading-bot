@@ -670,7 +670,7 @@ func (s *server) buildTickers(ctx context.Context) gin.H {
 		jobs = append(jobs, tkJob{gin.H{"symbol": short, "cat": symbolCategory(short)}, sym, err == nil})
 	}
 	// Watchlist entries off the list (watchlist.go) ride along as extra rows
-	// tagged watch:true. Only /chart's strip shows them; /today skips them.
+	// tagged watch:true; /chart's strip and /today's market table show them.
 	// They get no websocket mark, so their price moves at the REST cadence.
 	for _, vs := range s.watchTickerKeys() {
 		jobs = append(jobs, tkJob{gin.H{"symbol": vs.Key, "display": vs.Display, "cat": string(vs.Class), "watch": true}, vs.Sym, true})

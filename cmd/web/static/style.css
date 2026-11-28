@@ -5028,3 +5028,6 @@ body.view-only #chart-ai-btn { display: none !important; }
     white-space: nowrap;
 }
 .cmdk-tag.tradable { color: var(--green, #3fb950); border-color: var(--green, #3fb950); }
+/* /today market table: watchlist rows + the add button beside the tabs. */
+.market-overview .mkt-watch-add { margin-left: 0.4rem; font-weight: 700; }
+.mkt-view { margin-left: 0.35rem; color: var(--yellow); border-color: var(--yellow); font-size: var(--fs-xs); }

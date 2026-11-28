@@ -254,6 +254,8 @@
         .then(function (d) {
           if (window.toast) window.toast(TXT.added + c.t, 'ok');
           if (window.chartWatchChanged) window.chartWatchChanged(d.items);
+          // A page that shows the watchlist in place (/today) stays put.
+          if (window.onWatchAdded) { window.onWatchAdded(d.items, c); return; }
           if (window.chartSwitchSymbol) window.chartSwitchSymbol(c.key, c.t);
           else location.href = '/chart?symbol=' + encodeURIComponent(c.key);
         })
