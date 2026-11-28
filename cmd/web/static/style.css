@@ -5031,3 +5031,26 @@ body.view-only #chart-ai-btn { display: none !important; }
 /* /today market table: watchlist rows + the add button beside the tabs. */
 .market-overview .mkt-watch-add { margin-left: 0.4rem; font-weight: 700; }
 .mkt-view { margin-left: 0.35rem; color: var(--yellow); border-color: var(--yellow); font-size: var(--fs-xs); }
+/* ── Strategy fit (symbol catalog P3) ── */
+.modal.quick-modal.fit-modal { width: min(640px, 94vw); max-height: 90vh; display: flex; flex-direction: column; }
+.fit-body { overflow-y: auto; }
+.fit-lead { margin: 0 0 0.6rem; color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.5; }
+.fit-controls { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.fit-controls label { color: var(--text-dim); font-size: var(--fs-xs); }
+.fit-progress { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: var(--fs-xs); }
+.fit-progress[hidden] { display: none; } /* display:flex above would beat the hidden attribute */
+.fit-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.fit-bar b { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+.fit-error { margin-bottom: 0.6rem; }
+.fit-strat { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.6rem; margin-bottom: 0.6rem; }
+.fit-strat header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem; }
+.fit-med { margin-left: auto; font-size: var(--fs-xs); }
+.fit-verdict { padding: 0 0.4rem; border: 1px solid var(--border); border-radius: 4px; font-size: var(--fs-xs); font-weight: 700; }
+.fit-verdict.v-PASS { color: var(--green); border-color: var(--green); }
+.fit-verdict.v-FAIL { color: var(--red); border-color: var(--red); }
+.fit-verdict.v-UNDECIDED { color: var(--yellow); border-color: var(--yellow); }
+.fit-table { font-size: var(--fs-xs); }
+.fit-buckets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.7rem; margin-top: 0.4rem; font-size: var(--fs-xs); }
+.fit-chip { white-space: nowrap; }
+.fit-why { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--text-dim); font-size: var(--fs-xs); }
+.fit-foot { margin: 0.2rem 0 0; font-size: var(--fs-xs); line-height: 1.5; }

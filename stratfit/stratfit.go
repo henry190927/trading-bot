@@ -18,6 +18,7 @@ package stratfit
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/henry190927/trading-bot/backtest"
@@ -158,14 +159,21 @@ func run(ctx context.Context, src Source, code market.Symbol, tf market.Timefram
 	}
 
 	start := end.AddDate(0, 0, -plan.span())
-	candles, err := src.KlinesRange(ctx, code, tf, start, end)
+	var candles []market.Candle
+	err := withRetry(ctx, func() (e error) {
+		candles, e = src.KlinesRange(ctx, code, tf, start, end)
+		return e
+	})
 	if err != nil {
 		return Report{}, fmt.Errorf("history: %w", err)
 	}
 	// Same call cmd/backtest makes: 1000 points × 8h ≈ 333 days. A failure
 	// runs without funding context, as the CLI does.
-	funding, ferr := src.FundingRateHistory(ctx, code, 1000)
-	if ferr != nil {
+	var funding []bingx.FundingPoint
+	if ferr := withRetry(ctx, func() (e error) {
+		funding, e = src.FundingRateHistory(ctx, code, 1000)
+		return e
+	}); ferr != nil {
 		funding = nil
 	}
 	tick()
@@ -200,6 +208,32 @@ func run(ctx context.Context, src Source, code market.Symbol, tf market.Timefram
 		rep.Strategies = append(rep.Strategies, sr)
 	}
 	return rep, nil
+}
+
+// retryWait is the backoff before retry `attempt` (1-based); tests shorten it.
+var retryWait = func(attempt int) time.Duration { return time.Duration(attempt) * 3 * time.Second }
+
+const maxAttempts = 5
+
+// withRetry retries BingX's rate-limit error (code 100410), the one a
+// paged fetch inside the busy web process runs into — the ticker strip and
+// the chart poll the same API. Any other error returns at once.
+func withRetry(ctx context.Context, f func() error) error {
+	var err error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if err = f(); err == nil || !strings.Contains(err.Error(), "100410") {
+			return err
+		}
+		if attempt == maxAttempts {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(retryWait(attempt)):
+		}
+	}
+	return err
 }
 
 // slice keeps the candles whose OpenTime is in [start, end] — KlinesRange's

@@ -139,6 +139,9 @@
       <button type="button" class="ui-btn sm cs-record-btn" id="cs-record-btn" title="{{t "chart.recordHint"}}">{{template "icon" "flag"}}{{t "chart.record"}}</button>
       {{/* Opens the AI copilot drawer with "analyze <symbol> <tf>" filled in
            (static/copilot.js). data-symbol / data-tf follow the chart. */}}
+      {{/* Strategy-fit panel (symbol catalog P3, cmd/web/fit.go). Analysis
+           only, so it shows on view-only symbols too. */}}
+      <button type="button" class="ui-btn sm ghost" id="chart-fit-btn" title="{{t "fit.lead"}}">{{template "icon" "research"}}{{t "fit.btn"}}</button>
       <button type="button" class="ai-analyze-btn" id="chart-ai-btn" data-copilot="symbol"
               data-symbol="{{.Symbol}}" data-tf="{{.TF}}">{{template "icon" "spark"}}{{t "chart.ui.ai"}}</button>
       <button type="button" class="chart-side-toggle" id="chart-side-toggle" title="{{t "chart.panelToggle"}}" aria-expanded="true" aria-label="{{t "chart.ui.panelAria"}}">⇥</button>
@@ -474,6 +477,30 @@
        reset button. Explains every layer chip. Kept short: what it
        is, how it's drawn on the chart, and the trade signal to look
        for. -->
+  {{/* Strategy fit (symbol catalog P3). Click-to-run backtests of the
+       engine strategies on the current symbol; the result is information
+       only and never touches the tradable list. */}}
+  <div class="modal-backdrop hidden" id="fit-backdrop">
+    <div class="modal quick-modal fit-modal" role="dialog" aria-labelledby="fit-title">
+      <div class="modal-head">
+        <h3 id="fit-title">{{t "fit.title"}} · <span id="fit-sym">—</span></h3>
+        <button type="button" class="modal-x" id="fit-close" aria-label="{{t "chart.ui.q.close"}}">&times;</button>
+      </div>
+      <div class="modal-body fit-body">
+        <p class="fit-lead">{{t "fit.lead"}}</p>
+        <div class="fit-controls">
+          <label for="fit-tf">{{t "fit.tf"}}</label>
+          <select id="fit-tf"><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option></select>
+          <button type="button" class="ui-btn sm" id="fit-run">{{t "fit.run"}}</button>
+        </div>
+        <div class="fit-progress" id="fit-progress" hidden><div class="fit-bar"><b id="fit-bar"></b></div><span id="fit-progress-text"></span></div>
+        <div class="fit-error ui-warn" id="fit-error" hidden></div>
+        <div id="fit-results"></div>
+        <p class="fit-foot ui-dim" id="fit-foot" hidden></p>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="glossary-backdrop">
     <div class="modal glossary-modal" role="dialog" aria-labelledby="glossary-title" data-lang="en">
       <div class="modal-head">
@@ -5099,6 +5126,119 @@
     })();
 
     load();
+})();
+</script>
+<script>
+/* Strategy-fit panel (symbol catalog P3). GET /api/fit shows a cached or
+   running job; POST starts one. Polls once a second while running and the
+   dialog is open. */
+(function () {
+  var btn = document.getElementById('chart-fit-btn'), bd = document.getElementById('fit-backdrop');
+  if (!btn || !bd) return;
+  var L = {
+    run: {{t "fit.run"}}, running: {{t "fit.running"}}, cached: {{t "fit.cached"}}, err: {{t "fit.err"}},
+    window: {{t "fit.window"}}, netR: {{t "fit.netR"}}, trades: {{t "fit.trades"}}, wr: {{t "fit.wr"}}, rpt: {{t "fit.rpt"}},
+    buckets: {{t "fit.buckets"}}, notRun: {{t "fit.notRun"}}, medRPT: {{t "fit.medRPT"}}, days: {{t "fit.days"}},
+    bucketNow: {{t "fit.bucketNow"}}, bucketAgo: {{t "fit.bucketAgo"}},
+    computed: {{t "fit.computed"}}, expires: {{t "fit.expires"}}, absolute: {{t "fit.absolute"}}, notIncluded: {{t "fit.notIncluded"}},
+    PASS: {{t "fit.verdict.PASS"}}, FAIL: {{t "fit.verdict.FAIL"}}, UNDECIDED: {{t "fit.verdict.UNDECIDED"}},
+    mr: {{t "fit.strat.mr"}}, sm: {{t "fit.strat.sm"}}, viewOnly: {{t "fit.viewOnlyNote"}}
+  };
+  var symSel = document.getElementById('chart-symbol'), tfSel = document.getElementById('fit-tf');
+  var runBtn = document.getElementById('fit-run'), prog = document.getElementById('fit-progress');
+  var bar = document.getElementById('fit-bar'), progText = document.getElementById('fit-progress-text');
+  var errEl = document.getElementById('fit-error'), out = document.getElementById('fit-results'), foot = document.getElementById('fit-foot');
+  var timer = null, seq = 0;
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function sym() { return symSel ? symSel.value : ''; }
+  function symLabel() { var o = symSel && symSel.options[symSel.selectedIndex]; return (o && o.textContent) || sym(); }
+  function chartTF() { var a = document.querySelector('.chart-tf-pills .tf-pill.active'); return a ? a.dataset.tf : '1h'; }
+  function fmtR(v) { return (v >= 0 ? '+' : '') + v.toFixed(2); }
+  function cls(v) { return v > 0 ? 'ui-up' : v < 0 ? 'ui-down' : ''; }
+  function t8(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' (UTC+8)';
+  }
+  function cell(p) {
+    if (!p.bars) return '<td colspan="4" class="ui-dim">' + esc(L.notRun) + '</td>';
+    return '<td class="num ' + cls(p.net_r) + '">' + fmtR(p.net_r) + '</td>' +
+      '<td class="num">' + p.trades + ' <span class="ui-dim">(' + p.signals + ')</span></td>' +
+      '<td class="num">' + (p.trades ? p.win_rate.toFixed(0) + '%' : '—') + '</td>' +
+      '<td class="num ' + cls(p.r_per_trade) + '">' + (p.trades ? fmtR(p.r_per_trade) : '—') + '</td>';
+  }
+  function bucketLabel(off) { return off === 0 ? L.bucketNow : L.bucketAgo.replace('{a}', off).replace('{b}', off + 30); }
+  function renderReport(j) {
+    var r = j.report;
+    out.innerHTML = (r.strategies || []).map(function (s) {
+      var rows = (s.windows || []).map(function (p) {
+        return '<tr><td>' + esc(L.days.replace('{n}', p.days)) + '</td>' + cell(p) + '</tr>';
+      }).join('');
+      var chips = (s.buckets || []).map(function (p) {
+        var v = p.bars ? '<b class="' + cls(p.net_r) + '">' + fmtR(p.net_r) + '</b> <span class="ui-dim">n=' + p.trades + '</span>' : '<span class="ui-dim">' + esc(L.notRun) + '</span>';
+        return '<span class="fit-chip"><span class="ui-dim">' + esc(bucketLabel(p.days)) + '</span> ' + v + '</span>';
+      }).join('');
+      var why = (s.reasons || []).concat(s.notes || []);
+      return '<section class="fit-strat">' +
+        '<header><b>' + esc(L[s.key] || s.name) + '</b> <span class="fit-verdict v-' + esc(s.verdict) + '">' + esc(L[s.verdict] || s.verdict) + '</span>' +
+        '<span class="ui-dim fit-med">' + esc(L.medRPT) + ' ' + fmtR(s.med_r_per_trade) + '</span></header>' +
+        '<div class="dt-scroll"><table class="dt fit-table"><thead><tr><th>' + esc(L.window) + '</th><th class="num">' + esc(L.netR) + '</th><th class="num">' + esc(L.trades) + '</th><th class="num">' + esc(L.wr) + '</th><th class="num">' + esc(L.rpt) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="fit-buckets"><span class="ui-dim">' + esc(L.buckets) + '</span>' + chips + '</div>' +
+        (why.length ? '<ul class="fit-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>' : '') +
+        '</section>';
+    }).join('');
+    foot.hidden = false;
+    foot.innerHTML = esc(L.absolute) + '<br>' + esc(r.params) + '<br>' + esc(L.notIncluded) +
+      (j.tradable ? '' : '<br>' + esc(L.viewOnly)) +
+      '<br>' + esc(L.computed) + ' ' + esc(t8(j.finished)) + ' · ' + esc(L.expires) + ' ' + esc(t8(j.expires));
+  }
+  function show(j) {
+    errEl.hidden = true;
+    prog.hidden = j.state !== 'running';
+    // done = cached until the daily close; a POST would only return it again.
+    runBtn.disabled = j.state === 'running' || j.state === 'done';
+    runBtn.textContent = j.state === 'running' ? L.running : (j.state === 'done' ? L.cached : L.run);
+    if (j.state === 'running') {
+      var pct = j.total ? Math.round(100 * j.done / j.total) : 0;
+      bar.style.width = pct + '%';
+      progText.textContent = j.done + ' / ' + j.total;
+    }
+    if (j.state === 'done' && j.report) renderReport(j);
+    else if (j.state !== 'running') { out.innerHTML = ''; foot.hidden = true; }
+    if (j.state === 'error') { errEl.hidden = false; errEl.textContent = L.err + (j.error || ''); }
+    clearTimeout(timer);
+    if (j.state === 'running' && !bd.classList.contains('hidden')) timer = setTimeout(poll, 1000);
+  }
+  function fail(msg) { errEl.hidden = false; errEl.textContent = L.err + msg; runBtn.disabled = false; runBtn.textContent = L.run; prog.hidden = true; }
+  function req(method) {
+    var my = ++seq, q = 'symbol=' + encodeURIComponent(sym()) + '&tf=' + encodeURIComponent(tfSel.value);
+    var opt = method === 'POST'
+      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: sym(), tf: tfSel.value }) }
+      : { cache: 'no-store' };
+    return fetch('/api/fit' + (method === 'POST' ? '' : '?' + q), opt)
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (my !== seq) return; // the symbol or TF changed under us
+        if (!res.ok) { fail((res.d && res.d.error) || 'error'); return; }
+        show(res.d);
+      })
+      .catch(function (e) { if (my === seq) fail(String(e.message || e)); });
+  }
+  function poll() { req('GET'); }
+  function open() {
+    document.getElementById('fit-sym').textContent = symLabel();
+    var tf = chartTF();
+    tfSel.value = /^(1h|2h|4h)$/.test(tf) ? tf : '1h';
+    out.innerHTML = ''; foot.hidden = true; errEl.hidden = true; prog.hidden = true;
+    bd.classList.remove('hidden');
+    poll();
+  }
+  function close() { bd.classList.add('hidden'); clearTimeout(timer); seq++; }
+  btn.addEventListener('click', open);
+  runBtn.addEventListener('click', function () { runBtn.disabled = true; req('POST'); });
+  tfSel.addEventListener('change', function () { out.innerHTML = ''; foot.hidden = true; poll(); });
+  document.getElementById('fit-close').addEventListener('click', close);
+  bd.addEventListener('click', function (e) { if (e.target === bd) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !bd.classList.contains('hidden')) close(); });
 })();
 </script>
 </body>

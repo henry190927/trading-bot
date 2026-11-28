@@ -2,6 +2,7 @@ package stratfit
 
 import (
 	"context"
+	"errors"
 	"math/rand"
 	"testing"
 	"time"
@@ -41,11 +42,21 @@ type fakeSrc struct {
 	cs       []market.Candle
 	gotStart time.Time
 	calls    int
+	failN    int   // fail the first failN KlinesRange calls with failErr
+	failErr  error // nil = the rate-limit error
 }
+
+var errRateLimit = errors.New("bingx KlinesRange: api code 100410: 请稍后重试")
 
 func (f *fakeSrc) KlinesRange(_ context.Context, _ market.Symbol, _ market.Timeframe, start, end time.Time) ([]market.Candle, error) {
 	f.calls++
 	f.gotStart = start
+	if f.calls <= f.failN {
+		if f.failErr != nil {
+			return nil, f.failErr
+		}
+		return nil, errRateLimit
+	}
 	return slice(f.cs, start, end), nil
 }
 func (f *fakeSrc) FundingRateHistory(context.Context, market.Symbol, int) ([]bingx.FundingPoint, error) {
@@ -134,5 +145,25 @@ func TestSliceInclusive(t *testing.T) {
 	got := slice(cs, cs[2].OpenTime, cs[5].OpenTime)
 	if len(got) != 4 || !got[0].OpenTime.Equal(cs[2].OpenTime) || !got[3].OpenTime.Equal(cs[5].OpenTime) {
 		t.Fatalf("got %d bars", len(got))
+	}
+}
+
+// The rate limit is retried; any other error is not.
+func TestFetchRetriesRateLimitOnly(t *testing.T) {
+	old := retryWait
+	retryWait = func(int) time.Duration { return time.Millisecond }
+	t.Cleanup(func() { retryWait = old })
+
+	src := &fakeSrc{cs: walk(31*24, 3), failN: 2}
+	if _, err := run(context.Background(), src, "BTC-USDT", "1h", end, testPlan, nil); err != nil || src.calls != 3 {
+		t.Fatalf("two 100410s then ok: err %v after %d calls", err, src.calls)
+	}
+	src = &fakeSrc{cs: walk(31*24, 3), failN: maxAttempts}
+	if _, err := run(context.Background(), src, "BTC-USDT", "1h", end, testPlan, nil); err == nil || src.calls != maxAttempts {
+		t.Fatalf("always limited: err %v after %d calls, want error after %d", err, src.calls, maxAttempts)
+	}
+	src = &fakeSrc{cs: walk(31*24, 3), failN: 1, failErr: errors.New("api code 100400: bad symbol")}
+	if _, err := run(context.Background(), src, "BTC-USDT", "1h", end, testPlan, nil); err == nil || src.calls != 1 {
+		t.Fatalf("other error: err %v after %d calls, want 1 call", err, src.calls)
 	}
 }
