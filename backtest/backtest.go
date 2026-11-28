@@ -106,6 +106,14 @@ type Options struct {
 	// bias bars, as live does from Klines(EngineBiasTF, 100). 0 = MACD over
 	// the whole bias series (legacy).
 	BiasWindow int
+
+	// Strategy forces the engine's strategy for every bar of THIS run
+	// (signal.Inputs.ForceStrategy). StrategyUnset (the zero value) keeps the
+	// per-symbol allowlist, i.e. the legacy behaviour. Per-run rather than
+	// the StructMomentumEnabled/Off globals, so a run inside a long-lived
+	// process (the web's strategy-fit panel) does not change what every other
+	// goroutine computes. StructMomentumOff still wins, as in the engine.
+	Strategy signal.StrategyKind
 }
 
 // paperDefaultExpiry is autotrade's default resting-limit expiry, used when a
@@ -243,6 +251,7 @@ func Run(sym market.Symbol, tf market.Timeframe, candles []market.Candle, biasCa
 			HTFInZone:     htfInZone[i],
 			Ctx:           sigCtx,
 			LiveMarkPrice: mark,
+			ForceStrategy: opts.Strategy,
 		})
 		if sig.Side == signal.Flat || sig.Score < threshold || sig.Plan.Entry == 0 {
 			continue

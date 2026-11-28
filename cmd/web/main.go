@@ -185,6 +185,8 @@ func main() {
 	r.GET("/api/chart/bias", srv.handleChartBias)
 	// Symbol catalog search + the server-side watchlist (watchlist.go).
 	r.GET("/api/instruments", srv.handleInstruments)
+	r.GET("/api/fit", srv.handleFitGet)
+	r.POST("/api/fit", srv.handleFitPost)
 	r.GET("/api/watchlist", srv.handleWatchlistGet)
 	r.POST("/api/watchlist", srv.handleWatchlistPost)
 	r.GET("/api/tickers", srv.handleTickers)

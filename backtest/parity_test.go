@@ -142,6 +142,7 @@ func TestParityOptionsAreNotInert(t *testing.T) {
 		"TPLevel=1":        {FeeBpsRoundTrip: 6, TPLevel: 1},
 		"PaperExec":        {FeeBpsRoundTrip: 6, PaperExec: true, CooldownBars: 6},
 		"EngineWindow=150": {FeeBpsRoundTrip: 6, EngineWindow: 150},
+		"Strategy=SM":      {FeeBpsRoundTrip: 6, Strategy: signal.StrategyStructMomentum},
 	} {
 		got := Run("BTC-USDT", "1h", cs, nil, 3, 24, o)
 		if resultKey(got) == resultKey(base) {
@@ -178,5 +179,18 @@ func TestBiasWindowApplied(t *testing.T) {
 	}
 	if nonFlat == 0 {
 		t.Fatal("full-series bias is Flat everywhere; the test proves nothing")
+	}
+}
+
+// Forcing the strategy the allowlist already picks is a no-op: BTC 1h is an
+// MR symbol, so Strategy=MR must reproduce the unset run exactly. Together
+// with Strategy=SM above, this pins the field to ForceStrategy and nothing
+// else.
+func TestStrategyMRMatchesAllowlistOnMRSymbol(t *testing.T) {
+	cs := walk(900, 7)
+	base := Run("BTC-USDT", "1h", cs, nil, 3, 24, Options{FeeBpsRoundTrip: 6})
+	mr := Run("BTC-USDT", "1h", cs, nil, 3, 24, Options{FeeBpsRoundTrip: 6, Strategy: signal.StrategyMR})
+	if resultKey(mr) != resultKey(base) {
+		t.Fatalf("Strategy=MR %v != allowlist %v on an MR symbol", resultKey(mr), resultKey(base))
 	}
 }
