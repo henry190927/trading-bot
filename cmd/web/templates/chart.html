@@ -300,6 +300,7 @@
     <div class="cs-plan-anchor" id="cs-plan-anchor"></div>
   </section>
 
+  <button type="button" class="chart-side-more" id="chart-side-more" aria-expanded="false" aria-controls="chart-sidepanel">{{t "chart.sideMore"}}</button>
   <section class="cs-card cs-factors-card" id="cs-factors-card" hidden>
     <div class="cs-card-h"><h2>{{t "chart.factors"}}</h2></div>
     <div class="chart-factors" id="chart-factors" aria-label="{{t "chart.factors"}}"></div>
@@ -902,6 +903,8 @@
         "rec.noStruct": {{t "chart.js.rec.noStruct"}},
         "rec.saving": {{t "chart.js.rec.saving"}},
         "rec.failed": {{t "chart.js.rec.failed"}},
+        "side.more": {{t "chart.sideMore"}},
+        "side.less": {{t "chart.sideLess"}},
         "rec.saved": {{t "chart.js.rec.saved"}},
         "zone.line": {{t "chart.js.zone.line"}},
         "hvn.blocked": {{t "chart.js.hvn.blocked"}},
@@ -3913,6 +3916,25 @@
         });
     }
     releaseAfterPointerPick(symSel);
+    // Phone side panel: brief unless the user opened it (remembered).
+    (function () {
+        var side = document.getElementById('chart-sidepanel');
+        var more = document.getElementById('chart-side-more');
+        if (!side || !more) return;
+        var KEY = 'chart-side-full';
+        function set(full) {
+            side.classList.toggle('is-brief', !full);
+            more.setAttribute('aria-expanded', full ? 'true' : 'false');
+            more.textContent = full ? CT['side.less'] : CT['side.more'];
+        }
+        var full = false;
+        try { full = localStorage.getItem(KEY) === '1'; } catch (e) {}
+        set(full);
+        more.addEventListener('click', function () {
+            full = !full; set(full);
+            try { localStorage.setItem(KEY, full ? '1' : '0'); } catch (e) {}
+        });
+    })();
     releaseAfterPointerPick(document.getElementById('chart-tz-select'));
     symSel.addEventListener('change', function () {
         history.replaceState({}, '', '/chart?symbol=' + encodeURIComponent(currentSym()) + '&tf=' + currentTF());
@@ -4352,6 +4374,31 @@
             mouseInsideWrap = false;
             marker.hidden = true;
             refreshOHLCFallback();
+        });
+        // Touch has no mouseenter, so on a phone the + never appeared and
+        // record-at-price was unreachable. A tap (not a pan) on the plot pins
+        // the marker at the tapped price; a tap outside the chart hides it.
+        var tapStart = null;
+        wrap.addEventListener('pointerdown', function (ev) {
+            if (ev.pointerType === 'mouse') return;
+            tapStart = { x: ev.clientX, y: ev.clientY };
+        }, true);
+        wrap.addEventListener('pointerup', function (ev) {
+            if (ev.pointerType === 'mouse' || !tapStart) return;
+            var moved = Math.abs(ev.clientX - tapStart.x) + Math.abs(ev.clientY - tapStart.y);
+            tapStart = null;
+            if (moved > 10 || marker.contains(ev.target)) return;
+            var host = marker.parentElement.getBoundingClientRect();
+            var y = ev.clientY - host.top;
+            var price = candleSeries.coordinateToPrice(y);
+            if (price == null || isNaN(price)) return;
+            lastPrice = price;
+            marker.style.top = y + 'px';
+            markerLabel.textContent = fmtPriceInput(price);
+            marker.hidden = false;
+        }, true);
+        document.addEventListener('pointerdown', function (ev) {
+            if (ev.pointerType !== 'mouse' && !wrap.contains(ev.target)) marker.hidden = true;
         });
         chart.subscribeCrosshairMove(function (param) {
             // OHLC readout: whenever a bar is under the crosshair,

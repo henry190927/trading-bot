@@ -393,6 +393,8 @@
   "chart.js.zone.in": "✓ in zone",
   "chart.js.zone.out": "✗ outside",
   "chart.js.rec.noStruct": "No structure data to record right now",
+  "chart.sideMore": "More detail (factors · read · OI) ▾",
+  "chart.sideLess": "Less detail ▴",
   "chart.js.rec.failed": "Could not record",
   "chart.js.rec.saved": "Recorded setup #%d",
   "chart.js.rec.saving": "Recording…",

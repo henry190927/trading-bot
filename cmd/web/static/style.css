@@ -5093,3 +5093,118 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 @supports (-webkit-touch-callout: none) {
     input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
 }
+
+
+/* =====================================================================
+   Phone /chart (UX audit 2026-12-01, batch C).
+   Row 1 — the TF pills were seven separate rounded buttons, 439px of row in
+   a 358px column under overflow-x:hidden: 4h half cut, 1d unreachable. They
+   take the desktop segmented look, sized to fit, and scroll if a long
+   symbol name still crowds them.
+   Row 2 — the actions (record, fit, AI) are icon-only and the menu toggles
+   drop their words (icon + count stay, the name stays in the DOM for screen
+   readers), so the menu strip is no longer squeezed to 134px.
+   ===================================================================== */
+@media (max-width: 720px) {
+    .chart-sym-group { min-width: 0; max-width: 100%; }
+    .chart-controls .chart-tf-pills {
+        display: inline-flex; gap: 2px; padding: 2px; min-width: 0;
+        background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm);
+        overflow-x: auto; scrollbar-width: none;
+    }
+    .chart-controls .chart-tf-pills::-webkit-scrollbar { display: none; }
+    .chart-controls .chart-tf-pills .tf-pill {
+        flex: none; min-height: 0; height: 30px; min-width: 36px; padding: 0 6px;
+        border: 0; border-radius: 6px; background: transparent; box-shadow: none;
+        color: var(--text-dim); font-family: var(--mono); font-size: var(--fs-sm);
+    }
+    .chart-controls .chart-tf-pills .tf-pill.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); font-weight: 600; }
+    .chart-controls .chart-select { height: 36px; }
+
+    .chart-controls .layer-menu-toggle:not(.chart-more-toggle) { font-size: 0; gap: 4px; }
+    .chart-controls .layer-menu-toggle > span { font-size: var(--fs-sm); }
+    .chart-controls-end #chart-fit-btn,
+    .chart-controls-end .ai-analyze-btn,
+    .chart-controls-end .cs-record-btn {
+        font-size: 0; gap: 0; padding: 0; width: 36px; height: 36px; margin-top: 0;
+        justify-content: center; display: inline-flex; align-items: center; border-radius: var(--r-sm);
+    }
+    .chart-controls-end #chart-fit-btn .ico,
+    .chart-controls-end .ai-analyze-btn .ico,
+    .chart-controls-end .cs-record-btn .ico { width: 16px; height: 16px; }
+}
+
+/* Phone side panel, brief by default: price + score/action/TF bias + plan
+   stay; factors, the read and OI fold behind one button. The panel sits
+   above the plot on phones (2026-09-12) and at full length it put the
+   chart ~1600px down. */
+.chart-side-more { display: none; }
+@media (max-width: 1024px) {
+    .chart-side-more {
+        display: flex; align-items: center; justify-content: center; gap: var(--sp-2);
+        width: 100%; height: 36px; border: 1px dashed var(--border); border-radius: var(--r-sm);
+        background: transparent; color: var(--text-dim); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+    }
+    .chart-side.is-brief > .cs-factors-card,
+    .chart-side.is-brief > .cs-read,
+    .chart-side.is-brief > .cs-oi { display: none !important; }
+}
+
+
+/* =====================================================================
+   Phone tables & forms (UX audit 2026-12-01, batch C).
+   ===================================================================== */
+/* /ops/scan: table-layout:fixed squeezed ten columns into the viewport
+   ("4.8" for 4,812, "U" for UNI). Below desktop it keeps a readable width
+   and its .dt-scroll wrapper scrolls sideways instead. */
+@media (max-width: 1180px) { .live-t { min-width: 1100px; } }
+
+/* /journal on phones: entry, exit, opened and closed move to the row detail
+   (which already lists them), so result and R are on screen without scrolling,
+   and the expanded detail is no wider than the screen. */
+.ui-pager-of { display: none; }
+@media (max-width: 640px) {
+    .ui-trades tr:not(.ui-tdetail) > :is(:nth-child(4), :nth-child(5), :nth-child(8), :nth-child(9)) { display: none; }
+    .ui-trades .ui-detail { max-width: calc(100vw - 4 * var(--sp-4)); }
+    /* Pager: ‹ n / N ›, the page numbers did not fit (‹ and › were clipped). */
+    .ui-pager .pn, .ui-pager > span.on { display: none; }
+    .ui-pager-of { display: grid; min-width: 64px; color: var(--text); }
+    .ui-pager a[aria-label] { min-width: 44px; height: 40px; border-color: var(--border); }
+}
+
+/* App shell on phones. */
+.at-icon { flex-shrink: 0; }                     /* the menu button was squeezed to 20x32 */
+.rail-theme { display: none; }
+@media (max-width: 560px) {
+    .rail-theme { display: inline-flex; align-self: flex-start; margin: var(--sp-3) 10px 0; }
+}
+.ui-card-h > .ui-sub:empty { display: none; }    /* an empty "updated" line pushed 全部 → to a second row */
+@media (max-width: 900px) and (min-width: 380px) { .ui-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ui-seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.ui-seg::-webkit-scrollbar { display: none; }
+.ui-seg button { white-space: nowrap; flex: none; }
+
+/* /validate result: the three actions wrap instead of overflowing 32px
+   buttons; on phones the raw-detail column (English engine text, one word
+   per line at 117px) gives its width to the factor names. */
+.val-actions { flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .val-factors tr > :nth-child(4) { display: none; }
+}
+/* Entry / stop / final TP: one row of three on phones (the third used to
+   drop to its own half-width row, 18px lower than the others). */
+@media (max-width: 640px) {
+    .jf-prices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); align-items: end; }
+}
+
+/* Touch targets: the small controls the audit measured under 32px. */
+@media (pointer: coarse) {
+    .ui-btn.sm { height: 36px; }
+    .copy-btn { min-height: 32px; }
+    .ui-howto > summary { padding-block: 9px; }   /* keeps the disclosure marker (display stays list-item) */
+    .ops-tf { padding: 6px 10px; }
+    .ops-check input, .ui-check input, .alerts-info-toggle input { width: 18px; height: 18px; }
+    .chart-ticker-item { min-height: 32px; }
+    .ui-seg button { height: 32px; }
+    .at-icon { width: 36px; height: 36px; }
+}

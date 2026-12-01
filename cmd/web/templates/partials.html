@@ -59,6 +59,10 @@
     {{range .Shell.Nav}}<a href="{{.Href}}" class="rail-item{{if .On}} on{{end}}"{{if .On}} aria-current="page"{{end}} title="{{t .Key}}">{{template "icon" .Icon}}<span>{{t .Key}}</span></a>
     {{end}}
   </nav>
+  {{/* Phones hide the top bar's theme switch (no room); the drawer has it. */}}
+  <div class="at-seg rail-theme" role="group" aria-label="{{t "shell.theme"}}">
+    <button type="button" data-theme-set="dark">{{t "theme.dark"}}</button><button type="button" data-theme-set="light">{{t "theme.light"}}</button>
+  </div>
   <button type="button" class="rail-toggle" id="rail-toggle" title="{{t "nav.collapse"}}" aria-label="{{t "nav.collapse"}}" data-collapse="{{t "nav.collapse"}}" data-expand="{{t "nav.expand"}}">{{template "icon" "collapse"}}</button>
 </aside>
 <div class="rail-scrim" id="rail-scrim"></div>
@@ -67,6 +71,10 @@
   {{if .Shell.Tabs}}<nav class="at-tabs" aria-label="section">
     {{range .Shell.Tabs}}<a href="{{.Href}}" class="at-tab{{if .On}} on{{end}}"{{if .On}} aria-current="page"{{end}}>{{t .Key}}</a>{{end}}
   </nav>{{end}}
+  {{if .Shell.Tabs}}<script>
+    /* A phone shows ~2 of the section tabs; bring the current one into view. */
+    (function () { var on = document.querySelector('.at-tabs .at-tab.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); })();
+  </script>{{end}}
   <div class="at-right">
     <button type="button" class="at-search" id="cmdk-open">{{template "icon" "search"}}<span>{{t "shell.search"}}</span><kbd>⌘K</kbd></button>
     <div class="at-seg" role="group" aria-label="{{t "shell.theme"}}">

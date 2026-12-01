@@ -56,7 +56,7 @@
 
 {{if gt .ClosedCount 0}}{{template "perfPanels" .}}{{end}}
 
-<section class="ui-card">
+<section class="ui-card" id="trades">
   <header class="ui-card-h">
     <h2>{{template "icon" "portfolio"}}{{t "tab.trades"}} <span class="ui-count">{{.TotalTrades}}</span></h2>
     <span class="ui-sub">{{t "trades.expandHint"}}</span>
@@ -97,8 +97,8 @@
           <div class="ui-detail-prices">
             <span><span class="ui-dim ui-sm">{{t "th.entry"}}</span> <button class="copy-btn" data-copy="{{fmtPrice .Entry}}">{{fmtPrice .Entry}}</button></span>
             <span><span class="ui-dim ui-sm">{{t "trades.stop"}}</span> <button class="copy-btn stop" data-copy="{{fmtPrice .Stop}}">{{fmtPrice .Stop}}</button></span>
-            <span><span class="ui-dim ui-sm">TP1</span> <button class="copy-btn tp" data-copy="{{fmtPrice .TP1}}">{{fmtPrice .TP1}}</button></span>
-            <span><span class="ui-dim ui-sm">TP2</span> <button class="copy-btn tp" data-copy="{{fmtPrice .TP2}}">{{fmtPrice .TP2}}</button></span>
+            {{if .TP1}}<span><span class="ui-dim ui-sm">TP1</span> <button class="copy-btn tp" data-copy="{{fmtPrice .TP1}}">{{fmtPrice .TP1}}</button></span>{{end}}
+            {{if .TP2}}<span><span class="ui-dim ui-sm">TP2</span> <button class="copy-btn tp" data-copy="{{fmtPrice .TP2}}">{{fmtPrice .TP2}}</button></span>{{end}}
             {{if not .IsOpen}}<span><span class="ui-dim ui-sm">{{t "th.exit"}}</span> <button class="copy-btn" data-copy="{{fmtPrice .ExitPrice}}">{{fmtPrice .ExitPrice}}</button></span>{{end}}
           </div>
           <div class="ui-detail-times ui-num ui-sm ui-dim">
@@ -122,9 +122,11 @@
 
   {{if gt .TotalPages 1}}
   <nav class="ui-pager" aria-label="pagination">
-    {{if gt .Page 1}}<a href="?page={{sub .Page 1}}" aria-label="previous">‹</a>{{else}}<span class="off">‹</span>{{end}}
-    {{range .PageNums}}{{if eq . $.Page}}<span class="on">{{.}}</span>{{else}}<a href="?page={{.}}">{{.}}</a>{{end}}{{end}}
-    {{if lt .Page .TotalPages}}<a href="?page={{add .Page 1}}" aria-label="next">›</a>{{else}}<span class="off">›</span>{{end}}
+    {{/* #trades: a page change lands on the table, not 660px above it. */}}
+    {{if gt .Page 1}}<a href="?page={{sub .Page 1}}#trades" aria-label="previous">‹</a>{{else}}<span class="off">‹</span>{{end}}
+    {{range .PageNums}}{{if eq . $.Page}}<span class="on">{{.}}</span>{{else}}<a class="pn" href="?page={{.}}#trades">{{.}}</a>{{end}}{{end}}
+    <span class="ui-pager-of">{{.Page}} / {{.TotalPages}}</span>
+    {{if lt .Page .TotalPages}}<a href="?page={{add .Page 1}}#trades" aria-label="next">›</a>{{else}}<span class="off">›</span>{{end}}
   </nav>
   {{end}}
   {{end}}

@@ -393,6 +393,8 @@
   "chart.js.zone.in": "✓ 區內",
   "chart.js.zone.out": "✗ 區外",
   "chart.js.rec.noStruct": "目前沒有結構資料可記",
+  "chart.sideMore": "更多細節(因子 · 解讀 · OI) ▾",
+  "chart.sideLess": "收起細節 ▴",
   "chart.js.rec.failed": "記錄失敗",
   "chart.js.rec.saved": "已記錄模擬單 #%d",
   "chart.js.rec.saving": "記錄中…",
