@@ -261,6 +261,9 @@
           opt.value = o[0]; opt.textContent = o[1];
           html += opt.outerHTML;
         });
+        // The 10s refresh must not rebuild or reset a select the user has
+        // open or is picking in; it catches up on the next tick after blur.
+        if (document.activeElement === sel) return;
         if (sel.innerHTML !== html) sel.innerHTML = html;
         sel.value = atFilter[k] || '';
       });

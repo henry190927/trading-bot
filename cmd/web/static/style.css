@@ -424,14 +424,14 @@ footer {
 }
 .chart-sym-group { display: flex; gap: 0.5rem; align-items: center; }
 .chart-select {
-    background: var(--surface-2);
+    background-color: var(--surface-2);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 4px;
-    padding: 4px 8px;
-    font-size: var(--fs-md);
-    font-family: ui-monospace, "SF Mono", monospace;
-    font-weight: 700;
+    border-radius: var(--r-sm);
+    height: 34px;
+    font-size: var(--fs-base);
+    font-family: var(--sans);
+    font-weight: 600;
 }
 .chart-tf-pills { display: flex; gap: 0.25rem; }
 .chart-tf-pills .tf-pill {
@@ -735,16 +735,14 @@ footer {
 
 .chart-layers-actions { margin-left: auto; }
 .chart-tz-select {
-    background: var(--surface-2);
+    background-color: var(--surface-2);
     color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 3px;
-    padding: 2px 6px;
-    font-family: ui-monospace, "SF Mono", monospace;
+    border-radius: var(--r-sm);
+    height: 30px;
+    font-family: var(--sans);
     font-size: var(--fs-sm);
-    cursor: pointer;
 }
-.chart-tz-select:hover { border-color: var(--blue); }
 .layer-count {
     display: inline-block;
     min-width: 1.4em;
@@ -1947,33 +1945,7 @@ footer {
     letter-spacing: 0;
     font-style: italic;
 }
-.field input[type="text"],
-.field input[type="number"],
-.field input[type="datetime-local"],
-.field select,
-.field textarea {
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.6rem 0.7rem;
-    font-size: var(--fs-md);
-    font-family: ui-monospace, "SF Mono", "Menlo", monospace;
-    font-variant-numeric: tabular-nums;
-    min-height: 44px;
-}
-.field textarea {
-    font-family: inherit;
-    font-variant-numeric: normal;
-    min-height: 80px;
-    resize: vertical;
-}
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-    outline: none;
-    border-color: var(--blue);
-}
+/* (.field form controls removed 2026-12-01: no template uses .field.) */
 
 .radio {
     flex: 1;
@@ -2990,7 +2962,7 @@ main { overflow-x: hidden; }
 /* /ops/autotrade fires filter: four selects that wrap two-up on a phone. */
 .at-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); margin-bottom: var(--sp-3); }
 .at-filter .ui-f { flex: 1 1 140px; max-width: 220px; }
-.at-filter .ui-f select { height: 32px; }
+.at-filter .ui-f select { height: 32px; }  /* matches the filter row's 32px button */
 .at-filter .ui-btn { margin-top: 0; height: 32px; }
 
 /* Numeric cell helper: mono + tabular + right-aligned. */
@@ -3576,16 +3548,25 @@ html[data-rail="narrow"] .rail-toggle .ico { transform: rotate(180deg); }
 @keyframes toast-out { to { opacity: 0; transform: translateX(12px); } }
 @media (prefers-reduced-motion: reduce) { .toast, .toast.leaving { animation: none; } }
 
-/* --- Keyboard focus ring (only on :focus-visible, never on mouse click).
-   Uses the --focus double-ring token; appended last so it layers over the
-   intentional border-color focus styles for keyboard users. -------- */
-a:focus-visible, button:focus-visible, input:focus-visible,
-select:focus-visible, textarea:focus-visible, summary:focus-visible,
+/* --- Focus.
+   Buttons, links, summaries: the --focus double ring, keyboard only
+   (:focus-visible). It no longer sets border-radius — forcing 8px made a
+   4px/3px/pill control change shape the moment it was focused.
+   Fields (input/select/textarea): Chrome counts a mouse click on a <select>
+   as :focus-visible, so the double ring appeared on every click and stayed
+   after the pick. Fields instead get a border colour + soft glow on any
+   focus — visible for keyboard users, quiet for the mouse. ------------ */
+a:focus-visible, button:focus-visible, summary:focus-visible,
 [tabindex]:focus-visible, .cmdk-item:focus-visible {
     outline: none;
     box-shadow: var(--focus);
-    border-radius: var(--r-sm);
 }
+input:focus, select:focus, textarea:focus { outline: none; }
+input:focus-visible, select:focus, textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(var(--blue-rgb), .18);
+}
+input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { box-shadow: var(--focus); }
 
 /* --- Skeleton loaders: .skeleton shimmer utility + .skel-line rows. --- */
 .skeleton {
@@ -4249,7 +4230,7 @@ a.ui-row:hover .ui-sym { color: var(--blue); }
 .ops-exp { margin-bottom: var(--sp-2); }
 .ops-line { margin-top: var(--sp-1); }
 .ops-field { display: flex; flex-direction: column; gap: var(--sp-1); }
-.ops-field select { height: 34px; padding: 0 var(--sp-3); border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+.ops-field select { height: 36px; border-radius: var(--r-sm); border: 1px solid var(--border); background-color: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-base); }
 .ops-zone-state { margin-left: auto; font-size: var(--fs-xs); font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--chip); border: 1px solid var(--chip-border); }
 .ops-zone-state.on { color: var(--green); border-color: rgba(var(--green-rgb), .45); }
 .ops-zone-cfg { display: flex; flex-direction: column; gap: var(--sp-3); padding-bottom: var(--sp-3); margin-bottom: var(--sp-3); border-bottom: 1px solid var(--border); }
@@ -5058,3 +5039,57 @@ body.view-only #chart-ai-btn { display: none !important; }
 .fit-chip { white-space: nowrap; }
 .fit-why { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--text-dim); font-size: var(--fs-xs); }
 .fit-foot { margin: 0.2rem 0 0; font-size: var(--fs-xs); line-height: 1.5; }
+
+
+/* =====================================================================
+   Controls (UX audit 2026-12-01, batch B). One look for every select,
+   input and button: same border, radius, chevron, hover, pressed, busy and
+   disabled states in both themes. Heights: form fields 36px, toolbar
+   controls 34px, small buttons 28px; touch widths raise all of them.
+   ===================================================================== */
+.chart-select, .chart-tz-select, .ui-f select, .ops-field select, .fit-controls select,
+.chart-controls .chart-select {
+    -webkit-appearance: none; appearance: none;
+    padding: 0 30px 0 10px;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--text-dim) 50%),
+        linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+    background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    cursor: pointer;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.chart-select:hover, .chart-tz-select:hover, .ui-f select:hover, .ops-field select:hover, .fit-controls select:hover,
+.ui-f input:hover, .ui-f textarea:hover { border-color: rgba(var(--text-dim-rgb), .6); }
+.fit-controls select {
+    height: 28px; border: 1px solid var(--border); border-radius: var(--r-sm);
+    background-color: var(--surface-2); color: var(--text); font: inherit; font-size: var(--fs-sm);
+}
+.fit-controls .ui-btn { height: 28px; }
+select option { background: var(--surface); color: var(--text); }   /* Windows/Android draw the list from these */
+select:disabled, input:disabled, textarea:disabled { opacity: .5; cursor: not-allowed; }
+input::placeholder, textarea::placeholder { color: rgba(var(--text-dim-rgb), .65); opacity: 1; }
+html { accent-color: var(--blue); }
+/* Price fields are typed, never stepped: the spinner only covered digits. */
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+.ui-btn {
+    white-space: nowrap;
+    transition: filter var(--t-fast), background-color var(--t-fast), border-color var(--t-fast), transform 60ms ease-out;
+}
+.ui-btn.sm { height: 28px; }
+.ui-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ui-btn.ghost:hover:not(:disabled) { filter: none; background: var(--row-hover); border-color: rgba(var(--text-dim-rgb), .5); }
+.ui-btn:active:not(:disabled) { transform: translateY(1px); filter: brightness(.94); }
+.ui-btn[aria-busy="true"] { opacity: .65; cursor: progress; pointer-events: none; }
+.ui-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* TF pills zero their box-shadow, which also erased the keyboard ring. */
+.chart-controls .chart-tf-pills .tf-pill:focus-visible { box-shadow: var(--focus); }
+
+/* iOS Safari zooms the page into any field under 16px. iOS only. */
+@supports (-webkit-touch-callout: none) {
+    input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px; }
+}
