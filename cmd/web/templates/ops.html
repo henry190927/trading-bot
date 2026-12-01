@@ -48,7 +48,7 @@
       {{/* AI model. The choice is persisted to /opt/trading/ai_model.txt
            and survives a restart. */}}
       <section class="ui-card">
-        <header class="ui-card-h"><h2>{{template "icon" "pulse"}}{{t "ops.ai"}}</h2><span class="ops-ai-provider ui-tag" id="ops-ai-provider">—</span></header>
+        <header class="ui-card-h"><h2>{{template "icon" "pulse"}}{{t "ops.ai"}}</h2><span class="ops-ai-provider ui-tag" id="ops-ai-provider" hidden></span></header>
         <label class="ops-field">
           <span class="ui-dim ui-sm">{{t "ops.aiModel"}}</span>
           <select id="ops-ai-model" disabled><option value="">{{t "common.loading"}}</option></select>
@@ -106,7 +106,7 @@
         caps: {{t "ops.caps"}}, capWarn: {{t "ops.capWarn"}}, capNotional: {{t "ops.capNotional"}}, capCount: {{t "ops.capCount"}}, none: {{t "ops.none"}},
         noCaps: {{t "ops.noCaps"}}, every60: {{t "ops.every60"}},
         oiNote: {{t "ops.oiNote"}}, oiBnCache: {{t "ops.oiBnCache"}}, oiBnNone: {{t "ops.oiBnNone"}}, oiShallow: {{t "ops.oiShallow"}},
-        oiNoSnap: {{t "ops.oiNoSnap"}}, oiStatic: {{t "ops.oiStatic"}}, shortsPay: {{t "ops.shortsPay"}}, longsPay: {{t "ops.longsPay"}},
+        oiNoSnap: {{t "ops.oiNoSnap"}}, oiNoSnapAll: {{t "ops.oiNoSnapAll"}}, oiStatic: {{t "ops.oiStatic"}}, shortsPay: {{t "ops.shortsPay"}}, longsPay: {{t "ops.longsPay"}},
         retailLonger: {{t "ops.retailLonger"}}, retailShorter: {{t "ops.retailShorter"}},
         thSym: {{t "th.symbol"}}, thOI1h: {{t "ops.thOI1h"}}, thPx1h: {{t "ops.thPx1h"}}, thFunding: {{t "th.funding"}},
         thBN: {{t "ops.thBN"}}, thBNTip: {{t "ops.thBNTip"}}, thWhale: {{t "ops.thWhale"}}, thWhaleTip: {{t "ops.thWhaleTip"}}, thRead: {{t "ops.thRead"}},
@@ -215,6 +215,12 @@
         note.textContent = CT.oiNote.replace('{n}', d.samples).replace('{m}', d.spanMin).replace('{thr}', ((d.deltaThreshold || 0.02) * 100).toFixed(0))
             + ' · ' + (d.bnFetchedTPE ? CT.oiBnCache + ' ' + d.bnFetchedTPE : CT.oiBnNone)
             + (d.hasHourOfDepth ? '' : ' · ' + CT.oiShallow);
+        // No snapshot for any symbol (daemon not sampling yet): one line,
+        // not a table of identical "no snapshot" rows.
+        if (!(d.rows || []).some(function (r) { return r.state === 'ok'; })) {
+            host.innerHTML = '<div class="ui-empty"><div class="ui-dim">' + CT.oiNoSnapAll + '</div></div>';
+            return;
+        }
         var rows = (d.rows || []).map(function (r) {
             if (r.state !== 'ok') return '<tr><td><span class="ui-sym">' + esc(r.short) + '</span></td><td colspan="7" class="ui-dim">' + CT.oiNoSnap + '</td></tr>';
             var dTxt = r.oiStatic ? 'n/a' : (typeof r.delta === 'number' ? pctS(r.delta, 2) : '—');
@@ -349,7 +355,8 @@
         fetch('/api/ai/model').then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
             .then(function (res) {
                 if (!res.ok) { aiSel.innerHTML = '<option value="">—</option>'; aiHint.textContent = CT.aiLoadFailed + ' ' + (res.body.error || ''); return; }
-                aiProv.textContent = res.body.provider || '—';
+                aiProv.textContent = res.body.provider || '';
+                aiProv.hidden = !res.body.provider;   // an empty "—" tag read as a button
                 var avail = res.body.available || [], cur = res.body.current || '';
                 if (!avail.length) { aiSel.innerHTML = '<option value="">' + esc(cur || CT.aiNoModels) + '</option>'; aiSel.disabled = true; return; }
                 aiSel.innerHTML = avail.map(function (m) { return '<option value="' + esc(m) + '"' + (m === cur ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');

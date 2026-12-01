@@ -91,6 +91,8 @@ type symItem struct {
 	Class    venue.Class `json:"class,omitempty"`
 	Venue    string      `json:"venue,omitempty"`
 	Tradable bool        `json:"tradable"`
+	// Quote tells ETH-USDT from ETH-USDC in search, where both display as ETH.
+	Quote string `json:"quote,omitempty"`
 	// Stale marks a stored key that no longer resolves (delisted, or the
 	// catalog has not loaded yet). Kept so it can still be removed.
 	Stale bool `json:"stale,omitempty"`
@@ -236,7 +238,7 @@ func (s *server) handleInstruments(c *gin.Context) {
 	if s.venues != nil && s.venues.Len() > 0 {
 		for _, in := range s.venues.Search(q, limit) {
 			out = append(out, symItem{Key: instrumentKey(in), Display: in.Display, Class: in.Class,
-				Venue: in.Venue, Tradable: market.Short(market.Symbol(in.Code)) != "" && in.Venue == "bingx"})
+				Venue: in.Venue, Quote: in.Quote, Tradable: market.Short(market.Symbol(in.Code)) != "" && in.Venue == "bingx"})
 		}
 	} else {
 		uq := strings.ToUpper(q)

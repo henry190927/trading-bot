@@ -27,7 +27,7 @@
       <div><span class="ui-dim ui-sm">{{t "so.skip"}}</span><b class="ui-num">{{.Stats.Skip}}</b></div>
       <div><span class="ui-dim ui-sm">{{t "so.no-fill"}}</span><b class="ui-num">{{.Stats.RealNoFill}}</b></div>
       <div><span class="ui-dim ui-sm">{{t "setups.hitRate"}}</span><b class="ui-num">{{printf "%.0f" .Stats.HitRate}}%</b></div>
-      <div><span class="ui-dim ui-sm">{{t "setups.realHitRate"}}</span><b class="ui-num {{if lt .Stats.RealHitRate .Stats.HitRate}}r-neg{{else}}r-pos{{end}}">{{printf "%.0f" .Stats.RealHitRate}}%</b></div>
+      <div><span class="ui-dim ui-sm">{{t "setups.realHitRate"}}</span><b class="ui-num {{if not .Stats.Total}}{{else if lt .Stats.RealHitRate .Stats.HitRate}}r-neg{{else}}r-pos{{end}}">{{printf "%.0f" .Stats.RealHitRate}}%</b></div>
     </div>
     <details class="ui-howto"><summary>{{t "common.howToRead"}}</summary><p>{{t "setups.howto"}}</p></details>
   </section>
@@ -48,7 +48,7 @@
   </section>
 
   <section class="ui-card">
-    <header class="ui-card-h"><h2>{{template "icon" "portfolio"}}{{t "setups.list"}}</h2><span class="ui-sub">{{t "trades.expandHint"}}</span></header>
+    <header class="ui-card-h"><h2>{{template "icon" "portfolio"}}{{t "setups.list"}}</h2>{{if .Stats.Total}}<span class="ui-sub">{{t "trades.expandHint"}}</span>{{end}}</header>
     {{if .Setups}}
     <div class="dt-scroll">
     <table class="dt ui-trades">

@@ -102,6 +102,8 @@
           <td class="num">{{.Leverage}}×</td><td class="num">{{printf "%.2f" .StopPct}}</td>
           <td>{{if and .Enabled .CandidateOnly}}<span class="ui-tag tag-yellow" title="{{t "at.candidateHint"}}">{{t "at.candidate"}}</span>{{else if .Enabled}}<span class="ui-up">{{t "common.on"}}</span>{{else}}<span class="ui-dim">{{t "common.off"}}</span>{{end}}</td>
         </tr>
+        {{else}}
+        <tr><td colspan="9"><div class="ui-empty"><div class="ui-dim">{{t "at.rulesNone"}}</div></div></td></tr>
         {{end}}
       </tbody>
     </table>

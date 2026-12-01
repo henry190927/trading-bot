@@ -71,7 +71,7 @@
     if (st) meta.appendChild(el('span', 'alert-status', st));
     if (a.acked_at) meta.appendChild(el('span', 'alert-acked', T('alerts.acked') + ' ' + fmtTime(a.acked_at)));
     if (isUnread(a)) {
-      var b = el('button', 'btn-ops alert-ack', T('alerts.ack'));
+      var b = el('button', 'ui-btn ghost sm alert-ack', T('alerts.ack'));
       b.type = 'button';
       b.addEventListener('click', function (ev) { ev.stopPropagation(); ack(a.id); });
       meta.appendChild(b);

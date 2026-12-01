@@ -903,6 +903,7 @@
         "rec.noStruct": {{t "chart.js.rec.noStruct"}},
         "rec.saving": {{t "chart.js.rec.saving"}},
         "rec.failed": {{t "chart.js.rec.failed"}},
+        "err.rateLimit": {{t "chart.js.err.rateLimit"}},
         "side.more": {{t "chart.sideMore"}},
         "side.less": {{t "chart.sideLess"}},
         "rec.saved": {{t "chart.js.rec.saved"}},
@@ -1598,11 +1599,13 @@
     }
     // Each category toggle button shows "how many of my layers are
     // currently ON". Recomputed on every layers-state change.
-    var MENU_MEMBERS = {
-        overlays: ['boll', 'vol', 'vp', 'plan', 'positions', 'hvn', 'opens', 'liquidity', 'zones', 'shelves', 'struct'],
-        osc:      ['rsi', 'macd-pane'],
-        events:   ['sweep', 'double', 'div', 'delta-div', 'volx', 'bb-events', 'macd', 'flags'],
-    };
+    // Read from the menus themselves: a hand-kept list missed poc-mig and
+    // tf-bias, so the 疊加 badge said 4 with 5 lit.
+    var MENU_MEMBERS = {};
+    document.querySelectorAll('[data-menu-panel]').forEach(function (panel) {
+        MENU_MEMBERS[panel.dataset.menuPanel] = Array.prototype.map.call(
+            panel.querySelectorAll('[data-layer]'), function (c) { return c.dataset.layer; });
+    });
     function updateMenuActiveCounts() {
         if (!layers) return;
         Object.keys(MENU_MEMBERS).forEach(function (menu) {
@@ -2401,6 +2404,15 @@
     document.addEventListener('click', function (ev) {
         var inside = ev.target.closest && ev.target.closest('.layer-menu-wrap');
         if (!inside) closeAllLayerMenus();
+    });
+    // Esc closes an open menu, as it does every other popup on the page.
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') return;
+        var open = document.querySelector('[data-menu-panel]:not(.hidden)');
+        if (!open) return;
+        closeAllLayerMenus();
+        var t = document.querySelector('.layer-menu-toggle[data-menu="' + open.dataset.menuPanel + '"]');
+        if (t) t.focus();
     });
     function syncChipsFromState() {
         document.querySelectorAll('.layer-chip[data-layer]').forEach(function (chip) {
@@ -3750,8 +3762,14 @@
     // Surface a data-load failure on the PROMINENT banner (not just the tiny
     // one-liner) so a half-broken live-trade surface never looks like it's
     // still "Loading…". Red band + score reset + a toast.
+    // Exchange errors in the page's language; the raw text (BingX answers
+    // in Simplified Chinese) stays in the console.
+    function humanErr(msg) {
+        if (/100410/.test(msg || '')) { console.warn(msg); return CT['err.rateLimit']; }
+        return msg;
+    }
     function showLoadError(msg) {
-        msg = msg || 'load failed';
+        msg = humanErr(msg) || 'load failed';
         linerEl.textContent = '⚠ ' + msg;
         bannerEl.className = 'chart-header band-avoid';
         if (bannerScoreNum)  bannerScoreNum.textContent = '—';

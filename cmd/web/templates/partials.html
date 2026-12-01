@@ -236,7 +236,7 @@
         .then(function (d) {
           if (my !== seq) return; // an older query answered late
           instr = ((d && d.items) || []).map(function (it) {
-            return { t: it.display, key: it.key, h: (CLS[it.class] || it.class || '') + ' · ' + (it.venue || ''),
+            return { t: it.display, key: it.key, h: (CLS[it.class] || it.class || '') + ' · ' + (it.venue || '') + (it.quote ? ' · ' + it.quote : ''),
                      tag: it.tradable ? TXT.trad : TXT.view, trad: it.tradable, sym: true };
           });
           compose();

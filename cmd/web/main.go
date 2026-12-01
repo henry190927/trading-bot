@@ -227,6 +227,9 @@ func main() {
 	// our own CrashLoopBackOff — restarting this pod cannot fix their service,
 	// and every pod restarting at once is the worst thing to do while an
 	// upstream is recovering.
+	// Browsers ask for /favicon.ico on every page; answer "none" instead of
+	// a 404 in every console.
+	r.GET("/favicon.ico", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	r.GET("/health", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok %s\n", time.Now().Format(time.RFC3339))
 	})

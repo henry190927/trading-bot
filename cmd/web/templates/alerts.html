@@ -13,24 +13,26 @@
 
 {{template "topnav" .}}
 
-<main class="alerts-main">
-  <h1 class="page-title">{{t "alerts.title"}}</h1>
-  <p class="hint">{{t "alerts.page.lead"}}</p>
-
-  <div class="alerts-toolbar">
-    <div class="alerts-filter" role="tablist">
-      <button type="button" class="btn-ops is-active" data-filter="all">{{t "alerts.page.all"}}</button>
-      <button type="button" class="btn-ops" data-filter="open">{{t "alerts.open"}}</button>
-      <button type="button" class="btn-ops" data-filter="unread">{{t "alerts.page.unread"}}</button>
+<main class="ui-page alerts-page">
+  {{/* Moved onto the shared ui-* components (UX audit 2026-12-01, D2): it
+       was the one page still on the old title/hint/btn-ops styles. */}}
+  <section class="ui-card">
+    <header class="ui-card-h">
+      <h2>{{template "icon" "bell"}}{{t "alerts.title"}}</h2>
+    </header>
+    <p class="ui-sub alerts-lead">{{t "alerts.page.lead"}}</p>
+    <div class="alerts-toolbar">
+      <div class="ui-seg" role="group" aria-label="{{t "alerts.title"}}">
+        <button type="button" class="on" aria-pressed="true" data-filter="all">{{t "alerts.page.all"}}</button><button type="button" aria-pressed="false" data-filter="open">{{t "alerts.open"}}</button><button type="button" aria-pressed="false" data-filter="unread">{{t "alerts.page.unread"}}</button>
+      </div>
+      <label class="ui-check"><input type="checkbox" id="alerts-show-info"><span>{{t "alerts.page.showInfo"}}</span></label>
+      <span class="ui-grow"></span>
+      <button type="button" class="ui-btn ghost sm" id="alerts-page-ackall">{{t "alerts.ackAll"}}</button>
     </div>
-    <label class="alerts-info-toggle"><input type="checkbox" id="alerts-show-info"> {{t "alerts.page.showInfo"}}</label>
-    <span class="ops-state-flex"></span>
-    <button type="button" class="btn-ops" id="alerts-page-ackall">{{t "alerts.ackAll"}}</button>
-  </div>
-
-  <ul class="alert-list alert-list-page" id="alerts-page-list">
-    <li class="alert-empty">{{t "common.loading"}}</li>
-  </ul>
+    <ul class="alert-list alert-list-page" id="alerts-page-list">
+      <li class="alert-empty">{{t "common.loading"}}</li>
+    </ul>
+  </section>
 </main>
 
 <script>
@@ -65,7 +67,10 @@
   document.querySelectorAll('[data-filter]').forEach(function (b) {
     b.addEventListener('click', function () {
       filter = b.getAttribute('data-filter');
-      document.querySelectorAll('[data-filter]').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+      document.querySelectorAll('[data-filter]').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
       render();
     });
   });

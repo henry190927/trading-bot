@@ -54,7 +54,7 @@
       <tbody>
         {{range .Rows}}
         <tr{{if not .Armed}} class="live-unarmed"{{end}}>
-          <td><span class="ui-sym">{{.Symbol}}</span></td>
+          <td><span class="ui-sym" title="{{.Symbol}}">{{symLabel .Symbol}}</span></td>
           <td>{{t (strategyKey .Strategy)}}</td>
           <td class="ui-num ui-dim">{{.TF}}</td>
           <td>{{if .Armed}}<span class="ui-tag ok" title="{{t "live.armedHint"}}">{{t "live.armed"}}</span>{{else}}<span class="ui-tag" title="{{t "live.unarmedHint"}}">{{t "live.unarmed"}}</span>{{end}}</td>
@@ -91,7 +91,7 @@
   <tbody>
   {{range .Rows}}
     <tr>
-      <td><span class="ui-sym">{{.Symbol}}</span></td>
+      <td><span class="ui-sym" title="{{.Symbol}}">{{symLabel .Symbol}}</span></td>
       <td>{{t (strategyKey .Strategy)}}</td>
       <td class="ui-num ui-dim">{{.TF}}</td>
       <td><span class="ui-side {{.Side}}">{{t (printf "side.%s" .Side)}}</span></td>

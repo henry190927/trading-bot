@@ -2196,12 +2196,13 @@ func editFormData(t journal.Trade, errMsg string) gin.H {
 		"ClosedAt":   asLocalInput(t.ClosedAt),
 		"Entry":      fmt.Sprintf("%.4f", t.Entry),
 		"Stop":       fmt.Sprintf("%.4f", t.Stop),
-		"TP1":        fmt.Sprintf("%.4f", t.TP1),
-		"TP2":        fmt.Sprintf("%.4f", t.TP2),
-		"ExitPrice":  exitStr,
-		"Symbols":    uiSymbols,
-		"Anchors":    recommendedAnchors,
-		"Error":      errMsg,
+		// An unset TP is an empty field, not "0.0000" (the list shows —).
+		"TP1":       optPrice(t.TP1),
+		"TP2":       optPrice(t.TP2),
+		"ExitPrice": exitStr,
+		"Symbols":   uiSymbols,
+		"Anchors":   recommendedAnchors,
+		"Error":     errMsg,
 	}
 }
 
@@ -2979,6 +2980,9 @@ func templateFuncs() template.FuncMap {
 		// version only lets a template parse outside that path, e.g. tests.
 		"t":      func(key string) string { return key },
 		"whyTag": func(tg autostrat.Tag) string { return tg.Code },
+		// symLabel shows a symbol the way the rest of the page does: the
+		// list name (SOL), or the base of a catalog pair (XRP-USDT → XRP).
+		"symLabel": symLabel,
 		// Four decimals is right for everything quoted at or above 1, and
 		// wrong below it: AKE quotes to SIX and rendered 0.054028 as "0.0540",
 		// so two distinct prices displayed as one. Sub-1 values get the full
@@ -5100,4 +5104,21 @@ func parseFlash(msg string) []flashLine {
 		out = append(out, flashLine{Text: line})
 	}
 	return out
+}
+
+// optPrice formats an optional price for a form field: "" when unset.
+func optPrice(v float64) string {
+	if v == 0 {
+		return ""
+	}
+	return fmt.Sprintf("%.4f", v)
+}
+
+// symLabel is the display name for a symbol string: the list's short name
+// when it has one, else the pair without its -USDT quote.
+func symLabel(sym string) string {
+	if s := market.Short(market.Symbol(sym)); s != "" {
+		return s
+	}
+	return strings.TrimSuffix(sym, "-USDT")
 }

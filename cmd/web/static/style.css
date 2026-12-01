@@ -4278,7 +4278,8 @@ a.ui-row:hover .ui-sym { color: var(--blue); }
 .tp-icon { display: none; }
 .tp-title { flex: 1; min-width: 0; line-height: 1.4; }
 .tp-title em { color: var(--accent); font-style: normal; }
-.tp-chev { color: var(--text-dim); transition: transform 160ms ease; flex: 0 0 auto; font-size: var(--fs-xs); }
+.tp-chev { color: var(--text-dim); transition: transform 160ms ease; flex: 0 0 auto; font-size: var(--fs-md); width: 24px; height: 24px; display: inline-grid; place-items: center; border-radius: var(--r-sm); background: var(--surface-2); }
+.tp-sum:hover .tp-chev { color: var(--text); }
 .tp-card[open] .tp-chev { transform: rotate(180deg); }
 .tp-body { padding: 0 var(--sp-4) var(--sp-4); }
 .tp-steps { list-style: none; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
@@ -5208,3 +5209,35 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     .ui-seg button { height: 32px; }
     .at-icon { width: 36px; height: 36px; }
 }
+
+
+/* =====================================================================
+   Consistency (UX audit 2026-12-01, batch D).
+   ===================================================================== */
+/* Modals open from the top: centred, a modal whose tab grew (驗證 →
+   記錄交易, 288 → 659px) jumped up the screen. */
+.modal-backdrop { align-items: flex-start; padding-top: 8vh; overflow-y: auto; }
+/* /chart toolbar: every control 34px (the small fit button was 26). */
+@media (min-width: 721px) { .chart-controls-end .ui-btn.sm, .chart-controls-end .chart-side-toggle { height: 34px; min-height: 34px; } }
+/* English labels are longer: at ≤1100px of chart column the menu toggles,
+   fit and AI go icon-only (the toolbar overflowed 106px at 1280 in EN). */
+@container chartmain (max-width: 1100px) {
+    html[lang^="en"] .chart-controls .layer-menu-toggle:not(.chart-more-toggle) { font-size: 0; gap: 4px; }
+    html[lang^="en"] .chart-controls .layer-menu-toggle > span { font-size: var(--fs-sm); }
+    html[lang^="en"] .chart-controls-end #chart-fit-btn,
+    html[lang^="en"] .chart-controls-end .ai-analyze-btn { font-size: 0; gap: 0; padding: 0; width: 34px; justify-content: center; }
+}
+
+/* /alerts on ui-* (D2). */
+.alerts-page .alerts-toolbar { margin: 0 0 var(--sp-3); }
+.alerts-page .alerts-lead { margin: 0 0 var(--sp-3); }
+.alerts-page .alert-list-page { border-radius: var(--r-sm); }
+.alert-ack { margin-top: 0; }
+
+/* Table headers are labels: sans, even over a numeric column (.dt .num
+   set mono on th too, so one header row mixed two typefaces). */
+.dt th.num { font-family: var(--sans); }
+
+/* The perf card is a ui-card: the page's stack gap spaces it. Its old
+   1.2rem bottom margin doubled the gap below it (35px vs 16px). */
+.ui-card.pf-group { margin-bottom: 0; }
