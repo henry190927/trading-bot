@@ -134,7 +134,7 @@ func (s *server) handleCalendarPage(c *gin.Context) {
 			Status:  statusOf(start, end),
 		}
 		if ev.Status == "upcoming" {
-			ev.Days = int(e.DatetimeUTC.Sub(now).Hours() / 24)
+			ev.Days = calendarDays(now, e.DatetimeUTC, tpe)
 		}
 		items = append(items, dated{e.DatetimeUTC, ev})
 	}
@@ -154,7 +154,7 @@ func (s *server) handleCalendarPage(c *gin.Context) {
 			Status:  statusOf(start, end),
 		}
 		if ev.Status == "upcoming" {
-			ev.Days = int(e.DatetimeUTC.Sub(now).Hours() / 24)
+			ev.Days = calendarDays(now, e.DatetimeUTC, tpe)
 		}
 		items = append(items, dated{e.DatetimeUTC, ev})
 	}
@@ -208,7 +208,7 @@ func (s *server) handleCalendarPage(c *gin.Context) {
 			ev.Surprise = surpriseOf(a, e.Forecast)
 		}
 		if ev.Status == "upcoming" {
-			ev.Days = int(e.DatetimeUTC.Sub(now).Hours() / 24)
+			ev.Days = calendarDays(now, e.DatetimeUTC, tpe)
 		}
 		items = append(items, dated{e.DatetimeUTC, ev})
 	}
@@ -240,7 +240,7 @@ func (s *server) handleCalendarPage(c *gin.Context) {
 	if nx := macro.NextUpcoming(now, 365*24*time.Hour); nx != nil {
 		nextName = nx.Name
 		nextWhen = nx.DatetimeUTC.In(tpe).Format("01/02 15:04")
-		nextDays = int(nx.DatetimeUTC.Sub(now).Hours() / 24)
+		nextDays = calendarDays(now, nx.DatetimeUTC, tpe)
 	}
 
 	s.page(c, http.StatusOK, "calendar.html", gin.H{
@@ -249,6 +249,16 @@ func (s *server) handleCalendarPage(c *gin.Context) {
 		"NextName":   nextName,
 		"NextWhen":   nextWhen,
 		"NextDays":   nextDays,
-		"UpdatedUTC": now.Format("2006-01-02 15:04 UTC"),
+		"UpdatedUTC": now.In(tpe).Format("2006-01-02 15:04 UTC+8"),
 	})
+}
+
+// calendarDays is how many calendar days in tz separate now's date from t's:
+// 0 = today, 1 = tomorrow. It used to be whole 24-hour periods, so an event
+// at 08:30 tomorrow seen at 11:46 today (20h away) was labelled "today".
+func calendarDays(now, t time.Time, tz *time.Location) int {
+	a, b := now.In(tz), t.In(tz)
+	da := time.Date(a.Year(), a.Month(), a.Day(), 0, 0, 0, 0, time.UTC)
+	db := time.Date(b.Year(), b.Month(), b.Day(), 0, 0, 0, 0, time.UTC)
+	return int(db.Sub(da).Hours() / 24)
 }

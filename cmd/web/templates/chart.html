@@ -901,6 +901,8 @@
         "zone.out": {{t "chart.js.zone.out"}},
         "rec.noStruct": {{t "chart.js.rec.noStruct"}},
         "rec.saving": {{t "chart.js.rec.saving"}},
+        "rec.failed": {{t "chart.js.rec.failed"}},
+        "rec.saved": {{t "chart.js.rec.saved"}},
         "zone.line": {{t "chart.js.zone.line"}},
         "hvn.blocked": {{t "chart.js.hvn.blocked"}},
         "hvn.clear": {{t "chart.js.hvn.clear"}},
@@ -1794,17 +1796,27 @@
                 engine_verdict: lastRecordCtx.verdict || '',
                 opened: false, note: ''
             };
-            var orig = btn.textContent;
+            // innerHTML, not textContent: the button holds an icon, and
+            // restoring textContent stripped the flag for good. A failed save
+            // used to restore the label silently, which read as "saved".
+            var orig = btn.innerHTML;
+            var fail = function (msg) {
+                btn.disabled = false; btn.innerHTML = orig;
+                if (window.toast) window.toast(CT['rec.failed'] + (msg ? ' · ' + msg : ''), 'err');
+            };
             btn.disabled = true; btn.textContent = CT['rec.saving'];
             fetch('/api/chart/setup', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
-            }).then(function (r) { return r.json(); })
-              .then(function (d) {
-                  btn.disabled = false;
-                  btn.textContent = d && d.id ? ('✓ #' + d.id + ' → /setups') : orig;
-                  setTimeout(function () { btn.textContent = orig; }, 2600);
-              }).catch(function () { btn.disabled = false; btn.textContent = orig; });
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d || {} }; });
+            }).then(function (x) {
+                if (!x.ok || !x.d.id) { fail(x.d.error); return; }
+                btn.disabled = false;
+                btn.textContent = '✓ #' + x.d.id + ' → /setups';
+                if (window.toast) window.toast(CT['rec.saved'].replace('%d', x.d.id), 'ok');
+                setTimeout(function () { btn.innerHTML = orig; }, 2600);
+            }).catch(function () { fail(''); });
         });
     })();
     function applyStructureVisibility() {
@@ -3886,6 +3898,22 @@
     }
 
     // ── Wiring ─────────────────────────────────────────────────────
+    // A select picked with the mouse/finger hands focus back to the page.
+    // Left focused, the next letter key changed the symbol (S → SNDK, X →
+    // XRP: the browser's type-to-select) and the drawing hotkeys, which
+    // ignore keys while a SELECT has focus, went dead until a click
+    // elsewhere. Keyboard use (arrows/typing) keeps focus as it should.
+    function releaseAfterPointerPick(sel) {
+        if (!sel) return;
+        var byPointer = false;
+        sel.addEventListener('pointerdown', function () { byPointer = true; });
+        sel.addEventListener('keydown', function () { byPointer = false; });
+        sel.addEventListener('change', function () {
+            if (byPointer) { byPointer = false; sel.blur(); }
+        });
+    }
+    releaseAfterPointerPick(symSel);
+    releaseAfterPointerPick(document.getElementById('chart-tz-select'));
     symSel.addEventListener('change', function () {
         history.replaceState({}, '', '/chart?symbol=' + encodeURIComponent(currentSym()) + '&tf=' + currentTF());
         // The chip set depends on the current symbol (an unwatched off-list

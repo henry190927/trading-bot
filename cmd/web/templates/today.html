@@ -252,8 +252,25 @@
   var prevPx = {};      // symbol -> last price we displayed
   var builtKey = null;  // which row set is currently in the DOM
 
+  // The ticker snapshot sometimes arrives with the 24h fields null (a
+  // partial upstream read). Blanking the cell on every such poll made the
+  // 24h column and range bar flicker; keep the last value shown instead,
+  // and show — only for a symbol that has never had one.
+  var lastGood = {};    // symbol -> {changePct, low24, high24, funding}
+  var GAP_FIELDS = ['changePct', 'low24', 'high24', 'funding'];
+  function withLastGood(r){
+    var g = lastGood[r.symbol] || (lastGood[r.symbol] = {});
+    var out = {};
+    for(var k in r){ out[k] = r[k]; }
+    GAP_FIELDS.forEach(function(f){
+      if(r[f] == null){ out[f] = (g[f] == null) ? null : g[f]; }
+      else { g[f] = r[f]; }
+    });
+    return out;
+  }
   function cellsFor(r){
-    var chg = (r.changePct==null) ? '' : (r.changePct>=0?'+':'') + r.changePct.toFixed(2) + '%';
+    r = withLastGood(r);
+    var chg = (r.changePct==null) ? '—' : (r.changePct>=0?'+':'') + r.changePct.toFixed(2) + '%';
     return {
       px:   (r.price==null) ? '—' : fmtPx(r.price),
       chg:  chg,

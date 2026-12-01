@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -67,10 +68,15 @@ type orphanPos struct {
 // exchangeOrphans enumerates from the EXCHANGE and uses the journal only to
 // EXCLUDE what the per-trade rows above already cover. That inversion is the
 // point: read-only is not the same as not-authoritative-for-what-exists.
-func (s *server) exchangeOrphans(ctx context.Context, trades []journal.Trade) (out []orphanPos, nakedN int) {
+//
+// err is the positions read failing. It is returned, not swallowed: a nil
+// list from a failed read used to render the same zero orphans as a clean
+// account, and with zero journal warnings that lit the green badge on a page
+// that had read nothing from the exchange.
+func (s *server) exchangeOrphans(ctx context.Context, trades []journal.Trade) (out []orphanPos, nakedN int, err error) {
 	poss, err := s.client.AllPositions(ctx)
 	if err != nil {
-		return nil, 0
+		return nil, 0, err
 	}
 	claimed := map[string]bool{}
 	for _, t := range trades {
@@ -110,7 +116,7 @@ func (s *server) exchangeOrphans(ctx context.Context, trades []journal.Trade) (o
 		}
 		out = append(out, o)
 	}
-	return out, nakedN
+	return out, nakedN, nil
 }
 
 // handleVerifyExchange lists every open journal trade with its ACTUAL BingX
@@ -121,6 +127,15 @@ func (s *server) handleVerifyExchange(c *gin.Context) {
 	rows := []verifyTrade{}
 	orphans := []orphanPos{}
 	warnN, sessionWarnN, orphanNakedN := 0, 0, 0
+	// readErr is the first exchange read that failed. Any failure withholds
+	// the green badge: "nothing wrong found" is only true of what was read.
+	var readErr string
+	var posErr error
+	noteErr := func(what string, err error) {
+		if err != nil && readErr == "" {
+			readErr = what + ": " + err.Error()
+		}
+	}
 	if s.client != nil {
 		trades, _ := journal.ReadAll("")
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
@@ -136,6 +151,7 @@ func (s *server) handleVerifyExchange(c *gin.Context) {
 			vt := verifyTrade{ID: t.ID, Symbol: t.Symbol, Side: t.Side, Entry: t.Entry, Stop: t.Stop, TP1: t.TP1, TP2: t.TP2}
 			pos, perr := s.client.FindOpenPosition(ctx, sym, t.Side)
 			if perr != nil {
+				noteErr(t.Symbol+" position", perr)
 				pos = nil
 			}
 			if pos != nil {
@@ -143,7 +159,9 @@ func (s *server) handleVerifyExchange(c *gin.Context) {
 				vt.PosQty, vt.PosEntry = pos.Quantity, pos.EntryPrice
 			}
 			var ords []bingx.OpenOrder
-			if got, oerr := s.client.OpenOrders(ctx, sym); oerr == nil {
+			got, oerr := s.client.OpenOrders(ctx, sym)
+			noteErr(t.Symbol+" orders", oerr)
+			if oerr == nil {
 				ords = got
 				vt.Orders = got
 				for _, o := range got {
@@ -191,7 +209,13 @@ func (s *server) handleVerifyExchange(c *gin.Context) {
 			}
 			rows = append(rows, vt)
 		}
-		orphans, orphanNakedN = s.exchangeOrphans(ctx, trades)
+		orphans, orphanNakedN, posErr = s.exchangeOrphans(ctx, trades)
+		noteErr("positions", posErr)
+		for _, o := range orphans {
+			if o.ReadErr != "" {
+				noteErr(o.Symbol+" orders", errors.New(o.ReadErr))
+			}
+		}
 	}
 	s.page(c, http.StatusOK, "verify_exchange.html", gin.H{
 		"Rows":         rows,
@@ -200,6 +224,8 @@ func (s *server) handleVerifyExchange(c *gin.Context) {
 		"WarnN":        warnN,
 		"SessionWarnN": sessionWarnN,
 		"NoClient":     s.client == nil,
+		"ReadErr":      readErr,
+		"PosErr":       posErr != nil,
 		"UpdatedUTC":   time.Now().In(time.FixedZone("Asia/Taipei", 8*3600)).Format("2006-01-02 15:04:05 UTC+8"),
 	})
 }

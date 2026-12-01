@@ -24,12 +24,16 @@
     {{/* Green requires BOTH counts to be zero. It used to depend on WarnN
          alone, and WarnN is computed only over journal rows — so a flat
          journal with a naked exchange position rendered green. */}}
-    {{if and (not .WarnN) (not .OrphanNakedN)}}<span class="ui-pill ok">{{template "icon" "check"}}{{t "verify.allOk"}}</span>{{end}}
+    {{if .ReadErr}}<span class="ui-pill warn">{{template "icon" "alert"}}{{t "verify.readErrPill"}}</span>
+    {{else if and (not .WarnN) (not .OrphanNakedN)}}<span class="ui-pill ok">{{template "icon" "check"}}{{t "verify.allOk"}}</span>{{end}}
     {{if .SessionWarnN}}<span class="ui-pill warn">{{printf (t "verify.sessionN") .SessionWarnN}}</span>{{end}}
     <span class="ui-grow"></span>
     <span class="ui-dim ui-sm ui-num">{{.UpdatedUTC}}</span>
     <a href="/ops/verify" class="ui-btn ghost sm">{{t "verify.recheck"}}</a>
   </div>
+  {{/* A failed read is not a clean read. Without this the page rendered
+       "no orphans" and the green badge off an empty list. */}}
+  {{if .ReadErr}}<div class="ui-banner warn">{{template "icon" "alert"}}<span><b>{{t "verify.readErr"}}</b> <span class="ui-dim ui-sm">{{.ReadErr}}</span></span></div>{{end}}
 
   {{range .Rows}}
   <section class="ui-card vx-card{{if .Warn.Code}} is-bad{{else}} is-ok{{end}}">
@@ -115,7 +119,7 @@
       {{end}}
     </div>
     {{else}}
-    <div class="ui-dim ui-sm">{{t "verify.orphansNone"}}</div>
+    <div class="ui-dim ui-sm">{{if $.PosErr}}{{t "verify.orphansUnread"}}{{else}}{{t "verify.orphansNone"}}{{end}}</div>
     {{end}}
   </section>
 

@@ -1688,7 +1688,7 @@ func (s *server) handleJournalCloseForm(c *gin.Context) {
 	_ = idx
 	if !t.IsOpen() {
 		s.page(c, http.StatusBadRequest, "journal_close.html", gin.H{
-			"Error": fmt.Sprintf("trade #%d is already closed", t.ID),
+			"Error": s.translator(langOf(c))("jc.alreadyClosed", t.ID),
 			"Trade": t,
 		})
 		return
@@ -1761,7 +1761,7 @@ func (s *server) handleJournalClosePost(c *gin.Context) {
 	}
 	if !t.IsOpen() {
 		s.page(c, http.StatusBadRequest, "journal_close.html", gin.H{
-			"Error": fmt.Sprintf("trade #%d is already closed", t.ID),
+			"Error": s.translator(langOf(c))("jc.alreadyClosed", t.ID),
 			"Trade": t,
 		})
 		return

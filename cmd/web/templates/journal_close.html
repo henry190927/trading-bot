@@ -31,10 +31,16 @@
     <dl class="scan-kv jf-sum">
       <dt>{{t "th.entry"}}</dt><dd><button class="copy-btn" data-copy="{{fmtPrice .Trade.Entry}}">{{fmtPx .Trade.Entry}}</button></dd>
       <dt>{{t "trades.stop"}}</dt><dd><button class="copy-btn stop" data-copy="{{fmtPrice .Trade.Stop}}">{{fmtPx .Trade.Stop}}</button></dd>
-      <dt>TP1</dt><dd><button class="copy-btn tp" data-copy="{{fmtPrice .Trade.TP1}}">{{fmtPx .Trade.TP1}}</button></dd>
-      <dt>TP2</dt><dd><button class="copy-btn tp" data-copy="{{fmtPrice .Trade.TP2}}">{{fmtPx .Trade.TP2}}</button></dd>
+      {{if .Trade.TP1}}<dt>TP1</dt><dd><button class="copy-btn tp" data-copy="{{fmtPrice .Trade.TP1}}">{{fmtPx .Trade.TP1}}</button></dd>{{end}}
+      <dt>TP2</dt><dd>{{if .Trade.TP2}}<button class="copy-btn tp" data-copy="{{fmtPrice .Trade.TP2}}">{{fmtPx .Trade.TP2}}</button>{{else}}<span class="ui-dim">—</span>{{end}}</dd>
     </dl>
   </section>
+  {{if not .Trade.IsOpen}}
+  <div class="ui-actions">
+    <a href="/journal" class="ui-btn ghost">{{t "jc.backJournal"}}</a>
+    <a href="/journal/{{.Trade.ID}}/edit" class="ui-btn">{{t "trades.edit"}} #{{.Trade.ID}}</a>
+  </div>
+  {{end}}
 </div>
 
 {{if .Trade.IsOpen}}
@@ -72,7 +78,8 @@
         <label for="outcome">{{t "th.result"}}</label>
         <select name="outcome" id="outcome" required onchange="onOutcomeChange(this.value)">
           <option value="">{{t "f.pick"}}</option>
-          <option value="tp1" {{if eq .Outcome "tp1"}}selected{{end}}>{{t "jf.c.tp1"}}</option>
+          {{/* TP1 left the entry form on 2026-11-11; only rows that still carry one offer it. */}}
+          {{if or .Trade.TP1 (eq .Outcome "tp1")}}<option value="tp1" {{if eq .Outcome "tp1"}}selected{{end}}>{{t "jf.c.tp1"}}</option>{{end}}
           <option value="tp2" {{if eq .Outcome "tp2"}}selected{{end}}>{{t "jf.c.tp2"}}</option>
           <option value="stop" {{if eq .Outcome "stop"}}selected{{end}}>{{t "jf.c.stop"}}</option>
           <option value="manual" {{if eq .Outcome "manual"}}selected{{end}}>{{t "jf.c.manual"}}</option>
@@ -119,12 +126,18 @@ function onOutcomeChange(outcome) {
     }
     field.style.display = '';
     input.setAttribute('required', 'required');
-    if (input.value) return;
+    // A value this function filled in follows the outcome; one the user typed
+    // (or the server prefilled from the exchange fill) is never touched. It
+    // used to keep ANY value, so picking 停損 then 止盈 closed the trade at
+    // the stop price and the R came out silently wrong.
+    if (input.value && input.value !== input.dataset.auto) return;
     var v = '';
     if (outcome === 'tp1') v = input.dataset.tp1;
     else if (outcome === 'tp2') v = input.dataset.tp2;
     else if (outcome === 'stop') v = input.dataset.stop;
-    if (v) input.value = v;
+    if (!(parseFloat(v) > 0)) v = '';
+    input.value = v;
+    input.dataset.auto = v;
 }
 // Apply state on first paint in case form is re-rendered with no-fill pre-selected.
 onOutcomeChange(document.getElementById('outcome').value);

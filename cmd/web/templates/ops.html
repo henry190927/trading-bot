@@ -72,8 +72,9 @@
           </div>
           <div class="ui-detail-actions">
             <button type="button" class="ui-btn" style="margin-top:0" id="ops-zone-apply">{{t "ops.zoneApply"}}</button>
-            <button type="button" class="ui-btn ghost" style="margin-top:0" data-zone-action="start">{{t "ops.zoneStart"}}</button>
-            <button type="button" class="ui-btn ghost ui-danger" style="margin-top:0" data-zone-action="stop">{{t "ops.zoneStop"}}</button>
+            {{/* One of the two, by current state: both at once did not say which applied. */}}
+            <button type="button" class="ui-btn ghost" style="margin-top:0" data-zone-action="start"{{if .Zone.Enabled}} hidden{{end}}>{{t "ops.zoneStart"}}</button>
+            <button type="button" class="ui-btn ghost ui-danger" style="margin-top:0" data-zone-action="stop"{{if not .Zone.Enabled}} hidden{{end}}>{{t "ops.zoneStop"}}</button>
           </div>
           <div class="ui-sub">{{t "ops.zoneLive"}}</div>
         </div>
@@ -262,6 +263,9 @@
     var CONFIRM = { '': CT.cTouch, touch: CT.cTouch, 'close-in': CT.cCloseIn, 'close-above': CT.cCloseAbove, 'close-below': CT.cCloseBelow };
     function fetchZones() {
         fetch('/ops/zones').then(function (r) { return r.json(); }).then(function (z) {
+            document.querySelectorAll('[data-zone-action]').forEach(function (b) {
+                b.hidden = (b.getAttribute('data-zone-action') === 'start') === !!z.enabled;
+            });
             var lbl = document.querySelector('[data-role="zone-label"]');
             if (lbl) {
                 lbl.textContent = !z.enabled ? CT.zoneOff : (!z.ntfy ? CT.zoneNoNtfy : (z.muted ? CT.zoneMuted : CT.zoneArmed));
@@ -301,6 +305,11 @@
         });
     });
     var applyBtn = document.getElementById('ops-zone-apply');
+    // The boxes as last saved. A failed apply puts them back, so the form
+    // never shows a setting the daemon is not running.
+    function zoneBoxes() { return Array.prototype.slice.call(document.querySelectorAll('#zone-auto-in, #ops-zone-block input[name="tfs"]')); }
+    var savedBoxes = zoneBoxes().map(function (cb) { return cb.checked; });
+    function restoreBoxes() { zoneBoxes().forEach(function (cb, i) { cb.checked = savedBoxes[i]; }); }
     applyBtn.addEventListener('click', function () {
         var body = new URLSearchParams();
         body.set('auto', document.getElementById('zone-auto-in').checked ? '1' : '0');
@@ -310,9 +319,12 @@
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
             .then(function (res) {
                 applyBtn.disabled = false;
-                if (res.ok) { toast(CT.zoneSaved, 'ok'); fetchZones(); } else toast(CT.zoneFailed + ' ' + (res.body.error || ''), 'err');
+                if (res.ok) {
+                    savedBoxes = zoneBoxes().map(function (cb) { return cb.checked; });
+                    toast(CT.zoneSaved, 'ok'); fetchZones();
+                } else { restoreBoxes(); toast(CT.zoneFailed + ' ' + (res.body.error || ''), 'err'); }
             })
-            .catch(function () { applyBtn.disabled = false; toast(CT.zoneFailed, 'err'); });
+            .catch(function () { applyBtn.disabled = false; restoreBoxes(); toast(CT.zoneFailed, 'err'); });
     });
     // Zone log: polled only while open.
     var logTimer = null, logWrap = document.getElementById('ops-zone-logwrap');

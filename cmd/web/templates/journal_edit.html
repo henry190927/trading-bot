@@ -127,7 +127,9 @@
 
   <section class="ui-card danger">
     <header class="ui-card-h"><h2>{{t "jf.bingx"}}</h2><span class="ui-hint">{{t "jf.bingxEditHint"}}</span></header>
-    {{if or (or .Trade.EntryOrderID .Trade.TP1OrderID) (or .Trade.StopOrderID .Trade.TP2OrderID)}}
+    {{/* Order ids stay on a closed row as history; only an open trade can
+         still have them resting on the exchange. */}}
+    {{if and .Trade.IsOpen (or (or .Trade.EntryOrderID .Trade.TP1OrderID) (or .Trade.StopOrderID .Trade.TP2OrderID))}}
     <div class="ui-banner warn">{{template "icon" "alert"}}<div>
       <div>{{t "jf.placedOrders"}}</div>
       <div class="ui-num ui-sm jf-ids">
@@ -149,7 +151,7 @@
   </div>
 </form>
 
-{{$hasOrders := or (or .Trade.EntryOrderID .Trade.TP1OrderID) (or .Trade.StopOrderID .Trade.TP2OrderID)}}
+{{$hasOrders := and .Trade.IsOpen (or (or .Trade.EntryOrderID .Trade.TP1OrderID) (or .Trade.StopOrderID .Trade.TP2OrderID))}}
 <section class="ui-card danger ui-form jf-danger">
   <header class="ui-card-h"><h2>{{t "jf.dangerZone"}}</h2></header>
   {{if $hasOrders}}

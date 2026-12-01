@@ -224,16 +224,42 @@
     if (!form || !openPos || !modal) return;
 
     var armed = false; // gate: true once user clicked "Send orders" in modal
+    // The real-money confirm behaves like a modal: Esc and a backdrop click
+    // cancel, focus starts on 取消 (Enter must not send orders), Tab stays
+    // inside, and the page behind does not scroll.
+    function openModal() {
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        cancelBtn.focus();
+    }
+    function closeModal() {
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        var sb = document.getElementById('submit-btn');
+        if (sb) sb.focus();
+    }
     form.addEventListener('submit', function (ev) {
         if (!openPos.checked || armed) return;
         ev.preventDefault();
         buildSummary();
-        modal.hidden = false;
+        openModal();
     });
-    cancelBtn.addEventListener('click', function () { modal.hidden = true; });
+    cancelBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (ev) {
+        if (modal.hidden) return;
+        if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); return; }
+        if (ev.key === 'Tab') {
+            ev.preventDefault();
+            (document.activeElement === cancelBtn ? sendBtn : cancelBtn).focus();
+        }
+    });
     sendBtn.addEventListener('click', function () {
+        if (armed) return;
         armed = true;
+        sendBtn.setAttribute('aria-busy', 'true');
         modal.hidden = true;
+        document.body.style.overflow = '';
         form.requestSubmit();
     });
 

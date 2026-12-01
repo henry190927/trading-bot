@@ -1,6 +1,10 @@
 /* Mobile-first, dark, terminal-aesthetic. Target: iPhone 11 Pro Max (414x896). */
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+/* The hidden attribute always hides. A component's own display (.ui-btn is
+   inline-flex) otherwise beat the UA rule and a "hidden" button stayed on
+   screen. */
+[hidden] { display: none !important; }
 
 /* =====================================================================
    Theme system: dark (default) and light. Every colour resolves through

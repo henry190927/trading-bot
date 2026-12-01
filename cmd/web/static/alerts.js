@@ -21,12 +21,16 @@
   var L = window.I18N || {};
   function T(k) { return L[k] || k; }
 
+  // MM-DD HH:mm in UTC+8, built by hand. toLocaleString('sv-SE') with only
+  // month+day printed DD/MM in Chrome ("01/12" for 12-01), while the top-bar
+  // clock and every other page read MM-DD.
   function fmtTime(iso) {
     if (!iso) return '';
-    return new Date(iso).toLocaleString('sv-SE', {
-      timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hour12: false
-    });
+    var t = new Date(iso);
+    if (isNaN(t)) return '';
+    var d = new Date(t.getTime() + 8 * 3600 * 1000);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
   }
   function fmtDur(ms) {
     var s = Math.max(0, Math.round(ms / 1000));

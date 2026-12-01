@@ -311,6 +311,30 @@
   })();
 </script>
 <script>
+  /* One submit per POST form. A double click on 送出 posted twice — on
+     /journal/new with 開倉 ticked that is two exchange orders. Runs at the
+     document, after the form's own handlers, so a form that cancels its
+     submit (a confirm step, a fetch) is left alone. The button is marked
+     busy, not disabled: a disabled submitter drops its name=value from the
+     posted fields. bfcache restores the page as it was, so the flag is
+     cleared when the page is shown again. */
+  (function () {
+    document.addEventListener('submit', function (ev) {
+      var f = ev.target;
+      if (!f || f.tagName !== 'FORM' || (f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+      if (f.getAttribute('data-busy') === '1') { ev.preventDefault(); return; }
+      if (ev.defaultPrevented) return;
+      f.setAttribute('data-busy', '1');
+      var btn = ev.submitter || f.querySelector('[type=submit]');
+      if (btn) btn.setAttribute('aria-busy', 'true');
+    });
+    window.addEventListener('pageshow', function () {
+      document.querySelectorAll('form[data-busy]').forEach(function (f) { f.removeAttribute('data-busy'); });
+      document.querySelectorAll('[aria-busy="true"]').forEach(function (b) { b.removeAttribute('aria-busy'); });
+    });
+  })();
+</script>
+<script>
   /* Table density: compact tightens .dt rows. No button any more — ⌘K. */
   (function () {
     var KEY = 'tw-density', root = document.documentElement;
