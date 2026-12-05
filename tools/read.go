@@ -43,6 +43,8 @@ type Deps struct {
 	SymbolHint string
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// News, when set, adds get_crypto_news.
+	News NewsSource
 }
 
 func (d Deps) now() time.Time {
@@ -59,10 +61,10 @@ func ReadTools(d Deps) []Tool {
 	if hint == "" {
 		hint = "BTC, ETH, XAU, or XAG"
 	}
-	return []Tool{
+	ts := []Tool{
 		{
 			Name:        "get_trade",
-			Description: "Returns a single journal trade by ID. Includes plan (entry/SL/TP), open & close notes verbatim, outcome + realized R if closed, signal context, and BingX order IDs if any. Use this when the user references a specific trade number.",
+			Description: "Returns a single journal trade by ID. Includes plan (entry/SL/TP), open & close notes verbatim, outcome + realized R if closed, signal context, and BingX order IDs if any. Use this only for an ID the user wrote (#12) or one get_journal_history returned — never guess IDs.",
 			Params:      []Param{{Name: "id", Type: Number, Description: "Journal row ID", Required: true}},
 			Kind:        Read,
 			Run:         d.getTrade,
@@ -109,6 +111,10 @@ func ReadTools(d Deps) []Tool {
 			Run:         func(context.Context, Args) (string, error) { return BacktestFactsTable, nil },
 		},
 	}
+	if d.News != nil {
+		ts = append(ts, d.newsTool())
+	}
+	return ts
 }
 
 func (d Deps) getTrade(ctx context.Context, args Args) (string, error) {
@@ -124,7 +130,7 @@ func (d Deps) getTrade(ctx context.Context, args Args) (string, error) {
 	}
 	idx := journal.FindByID(trades, id)
 	if idx < 0 {
-		return "", fmt.Errorf("no trade with id %d", id)
+		return "", fmt.Errorf("no trade with id %d — take ids from get_journal_history, do not guess them", id)
 	}
 	t := trades[idx]
 

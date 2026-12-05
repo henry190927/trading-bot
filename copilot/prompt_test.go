@@ -37,3 +37,16 @@ func TestSystemPromptDropsTheOneShotFormat(t *testing.T) {
 		}
 	}
 }
+
+// 2026-12-05: asked "what news caused this", flash-lite had no news tool,
+// guessed six trade ids, and answered every turn with the same "wait for the
+// structure" verdict. The prompt must route news questions to the tool, ban
+// guessed ids, and keep the verdict card for trade questions only.
+func TestSystemPromptRoutesExplanationsAwayFromTheVerdict(t *testing.T) {
+	p := SystemPrompt("zh")
+	for _, want := range []string{"get_crypto_news", "Never guess or count IDs", "no verdict line", "我是問市場"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("chat prompt missing %q", want)
+		}
+	}
+}

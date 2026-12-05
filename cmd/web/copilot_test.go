@@ -254,3 +254,22 @@ func TestNeedsData(t *testing.T) {
 		}
 	}
 }
+
+// 2026-12-05: these went unanswered (no tool) or got the engine's verdict
+// instead of news.
+func TestNeedsDataNewsAndWhy(t *testing.T) {
+	for _, q := range []string{"為什麼這兩天流血這麼嚴重", "我是說應該是有什麼新聞導致?", "why is it dumping", "最近有什麼消息"} {
+		if !needsData(q) {
+			t.Errorf("needsData(%q) = false, want true", q)
+		}
+	}
+}
+
+func TestCopilotFallbacks(t *testing.T) {
+	if got := copilotFallbacks(""); strings.Join(got, ",") != "gemini-2.5-flash,gemini-2.5-flash-lite" {
+		t.Errorf("unset: %v", got)
+	}
+	if got := copilotFallbacks("a, b"); strings.Join(got, ",") != "a,b" {
+		t.Errorf("env wins: %v", got)
+	}
+}

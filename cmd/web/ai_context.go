@@ -33,7 +33,7 @@ func (s *server) tradeAnalysisContext(ctx context.Context, id int) (string, erro
 	}
 	idx := journal.FindByID(trades, id)
 	if idx < 0 {
-		return "", fmt.Errorf("no trade with id %d", id)
+		return "", fmt.Errorf("no trade with id %d — take ids from get_journal_history, do not guess them", id)
 	}
 	t := trades[idx]
 	inputs := ai.TradeAnalysisInputs{Trade: t}
@@ -234,7 +234,7 @@ func (s *server) webAnalysisTools() []tools.Tool {
 	return []tools.Tool{
 		{
 			Name:        "get_trade",
-			Description: "Returns one journal trade by ID with everything needed to review it: plan (entry/SL/TP), notes, outcome and realized R, the live position and mark, the last 50 bars with structure, top volume nodes, higher timeframes, the last five closed trades on the symbol, and macro events near the open. Use it whenever the user refers to a trade number or asks to review a trade.",
+			Description: "Returns one journal trade by ID with everything needed to review it: plan (entry/SL/TP), notes, outcome and realized R, the live position and mark, the last 50 bars with structure, top volume nodes, higher timeframes, the last five closed trades on the symbol, and macro events near the open. Use it only for an ID the user wrote (#12) or one get_journal_history returned — never guess IDs.",
 			Params:      []tools.Param{{Name: "id", Type: tools.Number, Description: "Journal row ID", Required: true}},
 			Kind:        tools.Read,
 			Run: func(ctx context.Context, a tools.Args) (string, error) {

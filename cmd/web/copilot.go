@@ -18,6 +18,7 @@ import (
 	"github.com/henry190927/trading-bot/copilot"
 	"github.com/henry190927/trading-bot/journal"
 	"github.com/henry190927/trading-bot/market"
+	"github.com/henry190927/trading-bot/news"
 	"github.com/henry190927/trading-bot/tools"
 )
 
@@ -59,7 +60,7 @@ func newCopilot(s *server, p ai.Provider, bx *bingx.Client) *copilotService {
 		return &copilotService{disabled: "GEMINI_API_KEY is not set"}
 	}
 	dir := filepath.Dir(journal.DefaultPath())
-	chain := ai.NewQuotaChain(g, splitList(os.Getenv("COPILOT_MODELS")), envOr("COPILOT_QUOTA_PATH", filepath.Join(dir, "copilot_quota.json")))
+	chain := ai.NewQuotaChain(g, copilotFallbacks(os.Getenv("COPILOT_MODELS")), envOr("COPILOT_QUOTA_PATH", filepath.Join(dir, "copilot_quota.json")))
 	// The model picked in the drawer's selector (persisted by
 	// /api/ai/model) always goes first.
 	chain.Primary = g.CurrentModel
@@ -75,10 +76,26 @@ func newCopilot(s *server, p ai.Provider, bx *bingx.Client) *copilotService {
 	}
 }
 
+// defaultCopilotFallbacks follow the drawer's selected model when
+// COPILOT_MODELS is unset. Without them a spent free-tier model ended the
+// day's chat; flash first because lite invents tool arguments (it asked
+// get_trade for six ids that do not exist, 2026-12-05) and misreads
+// follow-ups, lite last because its quota is still worth having.
+var defaultCopilotFallbacks = []string{"gemini-2.5-flash", "gemini-2.5-flash-lite"}
+
+func copilotFallbacks(env string) []string {
+	if l := splitList(env); len(l) > 0 {
+		return l
+	}
+	return defaultCopilotFallbacks
+}
+
 // needsDataRe matches questions that cannot be answered without looking
 // something up: a trade id, a timeframe, or a word about positions, trades,
-// levels, macro events or backtests.
-var needsDataRe = regexp.MustCompile(`(?i)#\d+|\b(?:5m|15m|30m|1h|2h|4h|1d)\b|持倉|倉位|部位|交易|日誌|進場|出場|止損|止盈|價位|支撐|壓力|樞紐|現價|行情|走勢|狀況|分析|總經|事件|數據|回測|勝率|K ?線|position|trade|journal|entry|stop|level|support|resistance|price|macro|event|backtest|win ?rate|candle|analy`)
+// levels, macro events, backtests, news, or why the market moved. 「這兩天
+// 流血這麼嚴重」 matched none of the old words and was answered with no tool
+// at all, as a question about the user's own trades.
+var needsDataRe = regexp.MustCompile(`(?i)#\d+|\b(?:5m|15m|30m|1h|2h|4h|1d)\b|持倉|倉位|部位|交易|日誌|進場|出場|止損|止盈|價位|支撐|壓力|樞紐|現價|行情|走勢|狀況|分析|總經|事件|數據|回測|勝率|K ?線|新聞|消息|為什麼|原因|漲|跌|暴|流血|position|trade|journal|entry|stop|level|support|resistance|price|macro|event|backtest|win ?rate|candle|analy|news|why|pump|dump|crash|rally`)
 
 // needsData reports whether the copilot must call a tool before answering
 // q (copilot.Agent.NeedsData): any UI symbol named, or needsDataRe.
@@ -116,6 +133,9 @@ func webTools(s *server, bx *bingx.Client) []tools.Tool {
 	return append(out, web...)
 }
 
+// copilotNews is shared so its cache survives across questions.
+var copilotNews = news.New(nil)
+
 // webToolDeps gives the shared tools the web's symbol set (every UI symbol,
 // not just MCP's four) and the journal this process writes.
 func webToolDeps(bx *bingx.Client) tools.Deps {
@@ -133,6 +153,7 @@ func webToolDeps(bx *bingx.Client) tools.Deps {
 		ShortName:      shortSymbol,
 		Symbols:        syms,
 		SymbolHint:     strings.Join(uiSymbols, ", "),
+		News:           copilotNews,
 	}
 }
 
