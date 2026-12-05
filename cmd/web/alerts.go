@@ -127,6 +127,21 @@ func evaluateAlerts(in alertInput) (firing []alert.Condition, held []string) {
 			})
 		}
 	}
+	// ── Naked positions (the bracket guard's verdict) ────────────────
+	// The guard pushes these itself every 15 minutes; this turns the same
+	// verdict into an incident a page can show, so a push missed on the phone
+	// is still waiting in the bell. Read off the heartbeat — no second copy of
+	// "protected" in this process. A dead monitor or an incomplete pass is
+	// unknown, not "all protected", so the prefix is held.
+	if down != "" || !in.beat.NakedKnown {
+		held = append(held, "naked:")
+	}
+	if down == "" {
+		for _, p := range in.beat.Naked {
+			firing = append(firing, nakedCondition(p))
+		}
+	}
+
 	if in.restarts >= restartLimit {
 		firing = append(firing, alert.Condition{
 			Key: "monitor_restart_loop", Severity: alert.Warning,
@@ -190,6 +205,30 @@ func evaluateAlerts(in alertInput) (firing []alert.Condition, held []string) {
 	return firing, held
 }
 
+// nakedCondition words one naked position. The three cases are different
+// messages on purpose: "not in the journal" about a trade the user just
+// journalled trains them to ignore the alert.
+func nakedCondition(p heartbeat.Naked) alert.Condition {
+	var title string
+	switch {
+	case p.TradeID > 0:
+		title = fmt.Sprintf("#%d %s %s 無停損", p.TradeID, p.Symbol, sideZH(p.Side))
+	case p.Journalled:
+		title = fmt.Sprintf("%s %s 無停損(journal 沒填分析停損)", p.Symbol, sideZH(p.Side))
+	default:
+		title = fmt.Sprintf("%s %s 無停損且不在 journal", p.Symbol, sideZH(p.Side))
+	}
+	detail := fmt.Sprintf("%g @ %g · 名目 %.0fu", p.Qty, p.Entry, p.Qty*p.Entry)
+	if p.Leverage > 0 {
+		detail += fmt.Sprintf(" · %dx", p.Leverage)
+	}
+	if !p.Since.IsZero() {
+		detail += " · 自 " + p.Since.In(time.FixedZone("UTC+8", 8*3600)).Format("01-02 15:04") + " (UTC+8)"
+	}
+	detail += " — 到 /ops/verify 處理"
+	return alert.Condition{Key: "naked:" + p.Key, Severity: alert.Critical, Title: title, Detail: detail}
+}
+
 func sideZH(side string) string {
 	if side == "short" {
 		return "空"
@@ -242,6 +281,12 @@ func alertPushes(c alert.Change) bool {
 	// closing the row, which needs no push.
 	if strings.HasPrefix(c.Alert.Key, "position_gone:") {
 		return c.Kind == "fire"
+	}
+	// The bracket guard already pushes naked positions on its own 15-minute
+	// cadence, with age and liquidation distance. A second push per incident
+	// from here would be the double alarm monitor_down avoids.
+	if strings.HasPrefix(c.Alert.Key, "naked:") {
+		return false
 	}
 	return c.Alert.Severity == alert.Critical && c.Alert.Key != "monitor_down" &&
 		(c.Kind == "fire" || c.Kind == "resolve")

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"io/fs"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,6 +26,7 @@ func healthy() alertInput {
 				"bracket":    {Running: true, EverySec: 30, LastTick: alNow.Add(-10 * time.Second)},
 				"confluence": {Running: true, EverySec: 60, LastTick: alNow.Add(-20 * time.Second)},
 			},
+			NakedKnown: true,
 		},
 		hub:       hubStats{Running: true, WSUp: true, WSLastAgeS: 1},
 		goneKnown: true,
@@ -94,8 +96,9 @@ func TestMonitorDownInhibitsLoops(t *testing.T) {
 		if len(got) != 1 || got["monitor_down"] != alert.Critical {
 			t.Errorf("%s: firing=%v, want only monitor_down critical", name, got)
 		}
-		if len(held) != 1 || held[0] != "loop_stalled:" {
-			t.Errorf("%s: held=%v, want [loop_stalled:]", name, held)
+		// A dead monitor's naked list is stale: held, not fired, not resolved.
+		if fmt.Sprint(held) != "[loop_stalled: naked:]" {
+			t.Errorf("%s: held=%v, want [loop_stalled: naked:]", name, held)
 		}
 	}
 }
@@ -172,10 +175,67 @@ func TestAlertPushes(t *testing.T) {
 		{alert.Change{Kind: "fire", Alert: alert.Alert{Severity: alert.Critical, Key: "monitor_down"}}, false},
 		{alert.Change{Kind: "fire", Alert: alert.Alert{Severity: alert.Warning, Key: "price_ws"}}, false},
 		{alert.Change{Kind: "notice", Alert: alert.Alert{Severity: alert.Info, Key: "web_started"}}, false},
+		// The bracket guard pushes these itself; the bell is the second surface, not a second push.
+		{alert.Change{Kind: "fire", Alert: alert.Alert{Severity: alert.Critical, Key: "naked:BTC|long"}}, false},
+		{alert.Change{Kind: "resolve", Alert: alert.Alert{Severity: alert.Critical, Key: "naked:#12"}}, false},
 	} {
 		if got := alertPushes(tc.c); got != tc.want {
 			t.Errorf("alertPushes(%s %s %s) = %v, want %v", tc.c.Kind, tc.c.Alert.Severity, tc.c.Alert.Key, got, tc.want)
 		}
+	}
+}
+
+// The 2026-12-01 case: an unjournaled 200x BTC long the guard pushed 39 times
+// while no page showed anything. It must reach the bell as critical, worded
+// by who owns it.
+func TestNakedPositions(t *testing.T) {
+	since := time.Date(2026, 12, 1, 7, 11, 15, 0, time.UTC) // 15:11 UTC+8
+	in := healthy()
+	in.beat.Naked = []heartbeat.Naked{
+		{Key: "BTC|long", Symbol: "BTC", Side: "long", Qty: 0.0454, Entry: 60000, Leverage: 200, Since: since},
+		{Key: "#12", Symbol: "ETH", Side: "short", Qty: 1, Entry: 3000, TradeID: 12, Journalled: true, Since: since},
+		{Key: "XAG|long", Symbol: "XAG", Side: "long", Qty: 10, Entry: 30, Journalled: true},
+	}
+	firing, held := evaluateAlerts(in)
+	if len(held) != 0 {
+		t.Errorf("complete pass: held=%v, want none", held)
+	}
+	byKey := map[string]alert.Condition{}
+	for _, c := range firing {
+		byKey[c.Key] = c
+	}
+	for key, wantTitle := range map[string]string{
+		"naked:BTC|long": "BTC 多 無停損且不在 journal",
+		"naked:#12":      "#12 ETH 空 無停損",
+		"naked:XAG|long": "XAG 多 無停損(journal 沒填分析停損)",
+	} {
+		c, ok := byKey[key]
+		if !ok {
+			t.Errorf("%s not firing: %v", key, keys(firing))
+			continue
+		}
+		if c.Severity != alert.Critical || c.Title != wantTitle {
+			t.Errorf("%s: %s %q, want critical %q", key, c.Severity, c.Title, wantTitle)
+		}
+	}
+	if d := byKey["naked:BTC|long"].Detail; !strings.Contains(d, "名目 2724u") ||
+		!strings.Contains(d, "200x") || !strings.Contains(d, "12-01 15:11 (UTC+8)") {
+		t.Errorf("BTC detail = %q", d)
+	}
+
+	// An incomplete pass still fires what it saw, but holds the rest open.
+	in.beat.NakedKnown = false
+	in.beat.Naked = in.beat.Naked[:1]
+	firing, held = evaluateAlerts(in)
+	if _, ok := keys(firing)["naked:BTC|long"]; !ok || fmt.Sprint(held) != "[naked:]" {
+		t.Errorf("incomplete pass: firing=%v held=%v, want BTC firing and [naked:] held", keys(firing), held)
+	}
+
+	// A stale heartbeat's list is not evidence of anything.
+	in.beat.NakedKnown = true
+	in.beat.WrittenAt = alNow.Add(-2 * time.Minute)
+	if _, ok := keys(must(evaluateAlerts(in)))["naked:BTC|long"]; ok {
+		t.Error("monitor down: fired from a stale naked list")
 	}
 }
 

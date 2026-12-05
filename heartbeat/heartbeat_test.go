@@ -141,6 +141,40 @@ func TestWriteReadRoundTrip(t *testing.T) {
 	}
 }
 
+// The bracket guard's verdict survives the file, and Snapshot hands out a
+// copy: the guard mutating its next list must not rewrite a beat in flight.
+func TestNakedRoundTrip(t *testing.T) {
+	r := New()
+	if b := r.Snapshot(); b.NakedKnown || len(b.Naked) != 0 {
+		t.Fatalf("fresh registry: %+v, want unknown and empty", b)
+	}
+	list := []Naked{{Key: "BTC|long", Symbol: "BTC", Side: "long", Qty: 0.0454, Entry: 60000, Leverage: 200}}
+	r.SetNaked(list, true)
+	list[0].Qty = 99
+	b := r.Snapshot()
+	b.Naked[0].Entry = 1
+	if again := r.Snapshot(); again.Naked[0].Qty != 0.0454 || again.Naked[0].Entry != 60000 {
+		t.Fatalf("registry shares memory with caller: %+v", again.Naked[0])
+	}
+
+	path := filepath.Join(t.TempDir(), "hb.json")
+	if err := Write(path, r.Snapshot()); err != nil {
+		t.Fatal(err)
+	}
+	out, err := Read(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.NakedKnown || len(out.Naked) != 1 || out.Naked[0].Key != "BTC|long" || out.Naked[0].Leverage != 200 {
+		t.Fatalf("round trip: %+v", out)
+	}
+
+	r.SetNaked(nil, false)
+	if b := r.Snapshot(); b.NakedKnown || len(b.Naked) != 0 {
+		t.Fatalf("after failed pass: %+v", b)
+	}
+}
+
 func TestReadMissing(t *testing.T) {
 	if _, err := Read(filepath.Join(t.TempDir(), "absent.json")); !os.IsNotExist(err) {
 		t.Fatalf("missing file: err = %v, want not-exist", err)

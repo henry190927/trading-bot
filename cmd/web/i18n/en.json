@@ -949,7 +949,7 @@
   "verify.orphanReadErr": "could not read resting orders — NOT proof of a stop:",
   "verify.orphanStop": "protective stop live",
   "verify.orphanStopHint": "but this position is not journaled — record it so the per-trade checks cover it.",
-  "verify.orphanNaked": "NO protective stop on the exchange, and no journal row. Neither the per-trade check above nor the daemon's per-trade guard can see this.",
+  "verify.orphanNaked": "NO protective stop on the exchange, and no journal row. The per-trade check above cannot see this; the daemon's orphan scan pushes ntfy every 15 minutes and holds a critical bell incident open until a stop lands or the position closes.",
   "verify.orphansNone": "None — every exchange position is accounted for in the journal.",
   "verify.foot": "Live query to BingX (VPS whitelisted IP). Preview sends nothing; only the send button that appears after a preview places orders.",
   "verify.js.stop": "stop",

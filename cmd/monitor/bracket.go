@@ -47,11 +47,13 @@ import (
 	"log"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/henry190927/trading-bot/bingx"
 	"github.com/henry190927/trading-bot/bracket"
+	"github.com/henry190927/trading-bot/heartbeat"
 	"github.com/henry190927/trading-bot/journal"
 	"github.com/henry190927/trading-bot/market"
 	"github.com/henry190927/trading-bot/notify"
@@ -128,8 +130,11 @@ func runBracketGuard(ctx context.Context, client *bingx.Client) {
 	defer tick.Stop()
 	for {
 		hb.Tick("bracket")
-		bracketCycle(ctx, client, n, mode, state)
-		orphanCycle(ctx, client, n, orphan)
+		perTrade, ok1 := bracketCycle(ctx, client, n, mode, state)
+		orphans, ok2 := orphanCycle(ctx, client, n, orphan)
+		// Published every pass, so the web's bell follows the exchange within
+		// one heartbeat write. The push above stays the primary alarm.
+		hb.SetNaked(append(perTrade, orphans...), ok1 && ok2)
 		select {
 		case <-ctx.Done():
 			return
@@ -140,18 +145,24 @@ func runBracketGuard(ctx context.Context, client *bingx.Client) {
 
 // bracketCycle is one pass. Split out so a panic in one cycle (a nil position
 // field from a changed payload, say) cannot take the loop down permanently.
-func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mode bracket.Mode, state map[int]*bracketState) {
+//
+// It returns the journal trades still naked at the end of the pass, and
+// whether every read it needed succeeded. A panic returns (nil, false): the
+// named results are zero when the deferred recover runs.
+func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mode bracket.Mode, state map[int]*bracketState) (naked []heartbeat.Naked, known bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("bracket: PANIC in cycle, loop continues: %v", r)
+			naked, known = nil, false
 		}
 	}()
 
 	trades, err := journal.ReadAll("")
 	if err != nil {
 		log.Printf("bracket: read journal: %v", err)
-		return
+		return nil, false
 	}
+	known = true
 
 	// Only open trades matter, and only their symbols get queried. A flat
 	// journal costs zero API calls — this loop must be free when idle.
@@ -178,7 +189,7 @@ func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mod
 		}
 	}
 	if len(open) == 0 {
-		return
+		return nil, true
 	}
 
 	// One position + one open-orders call per symbol, shared by every trade
@@ -215,6 +226,7 @@ func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mod
 		s := snaps[sym]
 		if s.err != nil {
 			log.Printf("bracket: #%d %s — exchange read failed, skipping cycle: %v", t.ID, t.Symbol, s.err)
+			known = false
 			continue
 		}
 		var pos *bingx.Position
@@ -248,6 +260,7 @@ func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mod
 			continue
 
 		case bracket.StateProtected:
+			st.firstSeen = time.Time{}
 			if st.alerted {
 				log.Printf("bracket: #%d %s %s — RESOLVED, %s", t.ID, t.Symbol, t.Side, d.Reason)
 				push(ctx, n, fmt.Sprintf("🛡️ #%d %s %s 已保護", t.ID, t.Symbol, sideZH(t.Side)),
@@ -265,13 +278,25 @@ func bracketCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, mod
 			continue
 
 		case bracket.StateNaked:
-			handleNaked(ctx, client, n, t, pos, d, st)
+			if st.firstSeen.IsZero() {
+				st.firstSeen = time.Now()
+			}
+			if handleNaked(ctx, client, n, t, pos, d, st) {
+				naked = append(naked, heartbeat.Naked{
+					Key: "#" + strconv.Itoa(t.ID), Symbol: t.Symbol, Side: t.Side,
+					Qty: pos.Quantity, Entry: pos.EntryPrice, Leverage: pos.Leverage,
+					TradeID: t.ID, Journalled: true, Since: st.firstSeen,
+				})
+			}
 		}
 	}
+	return naked, known
 }
 
-// handleNaked is the only path in this file that can send an order.
-func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t journal.Trade, pos *bingx.Position, d bracket.Decision, st *bracketState) {
+// handleNaked is the only path in this file that can send an order. It
+// reports whether the position is still naked when it returns: false only
+// after a stop was placed and acknowledged.
+func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t journal.Trade, pos *bingx.Position, d bracket.Decision, st *bracketState) bool {
 	sym := d.Symbol
 	notional := pos.Quantity * pos.EntryPrice
 
@@ -279,7 +304,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 		// Alert-only. Say what is exposed and where the trade said the stop
 		// was, so the decision can be made from the push alone.
 		if st.alerted && time.Since(st.lastNagged) < bracketRenagEvery {
-			return
+			return true
 		}
 		log.Printf("bracket: #%d %s %s NAKED — qty %g @ %g (notional %.0fu), planned stop %g, %s",
 			t.ID, t.Symbol, t.Side, pos.Quantity, pos.EntryPrice, notional, d.PlannedStop, d.Reason)
@@ -290,7 +315,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 		}
 		push(ctx, n, fmt.Sprintf("🚨 #%d %s %s 無停損", t.ID, t.Symbol, sideZH(t.Side)), body, "rotating_light")
 		st.alerted, st.lastNagged = true, time.Now()
-		return
+		return true
 	}
 
 	// Placement path. protect.BuildPlan re-derives the size from the live
@@ -299,7 +324,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 	fr, err := client.FundingRate(ctx, sym)
 	if err != nil || fr.MarkPrice <= 0 {
 		log.Printf("bracket: #%d %s — no mark price, refusing to place blind: %v", t.ID, t.Symbol, err)
-		return
+		return true
 	}
 	plan := protect.BuildPlan(pos, fr.MarkPrice, d.PlaceStop, 0)
 	if !plan.OK() {
@@ -307,7 +332,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 		// the order would fire the instant it lands and close at market. That
 		// is a decision for a human, not for a daemon at 3am.
 		if st.alerted && time.Since(st.lastNagged) < bracketRenagEvery {
-			return
+			return true
 		}
 		log.Printf("bracket: #%d %s — cannot place %g: %s", t.ID, t.Symbol, d.PlaceStop, strings.Join(plan.Faults, "; "))
 		push(ctx, n, fmt.Sprintf("🚨 #%d %s %s 無停損且無法自動掛", t.ID, t.Symbol, sideZH(t.Side)),
@@ -315,7 +340,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 				pos.Quantity, pos.EntryPrice, notional, fr.MarkPrice, d.PlaceStop, strings.Join(plan.Faults, "\n")),
 			"rotating_light")
 		st.alerted, st.lastNagged = true, time.Now()
-		return
+		return true
 	}
 
 	res := protect.Apply(ctx, client, plan)
@@ -330,7 +355,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 			st.lastNagged = time.Now()
 		}
 		st.alerted = true
-		return
+		return true
 	}
 
 	st.placedID, st.failures = res.StopOrderID, 0
@@ -342,6 +367,7 @@ func handleNaked(ctx context.Context, client *bingx.Client, n *notify.Ntfy, t jo
 		fmt.Sprintf("STOP_MARKET reduce-only\n觸發 %g · 數量 %g\norderId %s\n\n倉位 %g @ %g · 名目 %.0fu",
 			d.PlaceStop, plan.Qty, res.StopOrderID, pos.Quantity, pos.EntryPrice, notional), "shield")
 	st.alerted = false
+	return false
 }
 
 // push is a no-op when ntfy is unconfigured, so every call site can stay
@@ -418,18 +444,22 @@ func guardCoverage(trades []journal.Trade) (claimed, journalled map[string]bool)
 	return claimed, journalled
 }
 
-func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, state map[string]*bracketState) {
+// orphanCycle returns the unclaimed positions naked at the end of the pass and
+// whether every read succeeded, with the same contract as bracketCycle.
+func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, state map[string]*bracketState) (naked []heartbeat.Naked, known bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("bracket/orphan: PANIC in cycle, loop continues: %v", r)
+			naked, known = nil, false
 		}
 	}()
 
 	poss, err := client.AllPositions(ctx)
 	if err != nil {
 		log.Printf("bracket/orphan: AllPositions failed, skipping cycle: %v", err)
-		return
+		return nil, false
 	}
+	known = true
 
 	// Journal used ONLY to exclude. A read failure must not silence the scan:
 	// with no exclusions every position looks like an orphan, which
@@ -440,6 +470,7 @@ func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, stat
 	} else {
 		claimed, journalled = map[string]bool{}, map[string]bool{}
 		log.Printf("bracket/orphan: journal unreadable, treating every position as unclaimed: %v", jerr)
+		known = false // keys may collide with the per-trade guard's this round
 	}
 
 	live := map[string]bool{}
@@ -465,6 +496,7 @@ func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, stat
 			// Never treat a failed order read as "no orders": that would read
 			// as naked and cry wolf every 30s.
 			log.Printf("bracket/orphan: %s open orders failed, skipping: %v", short, oerr)
+			known = false
 			continue
 		}
 		protected := false
@@ -490,12 +522,18 @@ func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, stat
 			st.firstSeen, st.nags = time.Time{}, 0
 			continue
 		}
-		if st.alerted && time.Since(st.lastNagged) < bracketRenagEvery {
-			continue
-		}
 		now := time.Now()
 		if st.firstSeen.IsZero() {
 			st.firstSeen = now
+		}
+		// Listed every pass, not only on nag rounds: the bell must hold the
+		// incident open between pushes.
+		naked = append(naked, heartbeat.Naked{
+			Key: key, Symbol: short, Side: p.Side, Qty: p.Quantity, Entry: p.EntryPrice,
+			Leverage: p.Leverage, Journalled: journalled[key], Since: st.firstSeen,
+		})
+		if st.alerted && time.Since(st.lastNagged) < bracketRenagEvery {
+			continue
 		}
 		st.nags++
 
@@ -547,4 +585,5 @@ func orphanCycle(ctx context.Context, client *bingx.Client, n *notify.Ntfy, stat
 		}
 		delete(state, k)
 	}
+	return naked, known
 }

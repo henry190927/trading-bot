@@ -80,12 +80,36 @@ func (l Loop) Stalled(now time.Time) bool {
 	return l.Running && after > 0 && now.Sub(l.LastTick) > after
 }
 
+// Naked is one live position the bracket guard found with no protective stop
+// on its last pass. It rides the heartbeat so the web can turn it into a bell
+// incident: the guard's own alarm is an ntfy push, and a push that lands while
+// the phone is face-down leaves no trace on any page.
+type Naked struct {
+	// Key is stable for as long as the exposure lasts: "#<id>" for a journal
+	// trade the per-trade guard owns, "<SHORT>|<side>" for an orphan.
+	Key        string    `json:"key"`
+	Symbol     string    `json:"symbol"`
+	Side       string    `json:"side"`
+	Qty        float64   `json:"qty"`
+	Entry      float64   `json:"entry"`
+	Leverage   int       `json:"leverage,omitempty"`
+	TradeID    int       `json:"trade_id,omitempty"`   // 0 = no journal row owns it
+	Journalled bool      `json:"journalled,omitempty"` // a row exists but has no analysis stop
+	Since      time.Time `json:"since"`
+}
+
 // Beat is the whole file.
 type Beat struct {
 	PID       int             `json:"pid"`
 	StartedAt time.Time       `json:"started_at"`
 	WrittenAt time.Time       `json:"written_at"`
 	Loops     map[string]Loop `json:"loops"`
+	// Naked is the bracket guard's last verdict. NakedKnown is false when that
+	// pass could not read everything (an exchange or journal read failed), or
+	// when no guard is reporting at all — a reader must then treat an absent
+	// position as "unknown", never as "now protected".
+	Naked      []Naked `json:"naked,omitempty"`
+	NakedKnown bool    `json:"naked_known,omitempty"`
 }
 
 // Alive reports whether the daemon wrote recently enough to be trusted.
@@ -106,10 +130,12 @@ func (b Beat) Names() []string {
 // Registry is the daemon-side state. Every method is safe to call from any
 // goroutine.
 type Registry struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	started time.Time
-	loops   map[string]Loop
+	mu         sync.Mutex
+	now        func() time.Time
+	started    time.Time
+	loops      map[string]Loop
+	naked      []Naked
+	nakedKnown bool
 }
 
 // New returns an empty registry stamped with the process start time.
@@ -165,6 +191,17 @@ func (r *Registry) Off(name, reason string) {
 	r.loops[name] = l
 }
 
+// SetNaked replaces the bracket guard's verdict. known=false still publishes
+// the positions that WERE confirmed naked — an alarm is never withheld because
+// a different symbol's read failed — but tells the reader the list may be
+// incomplete.
+func (r *Registry) SetNaked(naked []Naked, known bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.naked = append([]Naked(nil), naked...)
+	r.nakedKnown = known
+}
+
 // Snapshot copies the current state into a Beat.
 func (r *Registry) Snapshot() Beat {
 	r.mu.Lock()
@@ -174,10 +211,12 @@ func (r *Registry) Snapshot() Beat {
 		loops[k] = v
 	}
 	return Beat{
-		PID:       os.Getpid(),
-		StartedAt: r.started,
-		WrittenAt: r.now(),
-		Loops:     loops,
+		PID:        os.Getpid(),
+		StartedAt:  r.started,
+		WrittenAt:  r.now(),
+		Loops:      loops,
+		Naked:      append([]Naked(nil), r.naked...),
+		NakedKnown: r.nakedKnown,
 	}
 }
 
