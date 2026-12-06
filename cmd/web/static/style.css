@@ -50,6 +50,7 @@
     --shadow-1: 0 1px 2px rgba(28,31,36,.06);
     --shadow-2: 0 6px 18px rgba(28,31,36,.12);
     --shadow-card: 0 1px 2px rgba(28,31,36,.04), 0 4px 16px rgba(28,31,36,.05);
+    --shadow-pop: 0 2px 6px rgba(28,31,36,.06), 0 12px 32px -8px rgba(28,31,36,.20);
     color-scheme: light;
 }
 
@@ -80,6 +81,10 @@
     --shadow-1: 0 1px 2px rgba(0,0,0,.3);
     --shadow-2: 0 6px 18px rgba(0,0,0,.5);
     --shadow-card: none;
+    /* Floating lists (select pickers, menus): a soft drop under a hairline
+       border. One value so every popover sits at the same height. */
+    --shadow-pop: 0 2px 6px rgba(0,0,0,.25), 0 14px 36px -8px rgba(0,0,0,.65);
+    --r-inner: 6px;   /* a row inside an 8px container with 2px padding: nested radius = outer − padding */
     --t-fast: 120ms;
     --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue);
 
@@ -5241,3 +5246,103 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 /* The perf card is a ui-card: the page's stack gap spaces it. Its old
    1.2rem bottom margin doubled the gap below it (35px vs 16px). */
 .ui-card.pf-group { margin-bottom: 0; }
+
+
+/* =====================================================================
+   Styleable select (UI survey 2026-12, phase 1). The open list was drawn
+   by the OS — a grey macOS menu on a dark page. `appearance: base-select`
+   (Chrome 135+, Safari 27+) lets the page draw it instead.
+
+   Two gates, both deliberate:
+   - @supports: everything else (Firefox, iOS 26) keeps today's native
+     select untouched — nothing breaks, it just isn't upgraded.
+   - (pointer: fine): a phone loses the native scroll wheel under
+     base-select, which is the better picker on a touch screen. Desktop
+     first; widen only after trying it on a phone.
+   The closed control keeps the batch-B look (border, chevron, heights);
+   only the list changes.
+   ===================================================================== */
+@supports (appearance: base-select) {
+  @media (pointer: fine) {
+    select:not([multiple]):not([size]),
+    select:not([multiple]):not([size])::picker(select) {
+        appearance: base-select;
+    }
+    /* In base-select mode the closed control lays out its label like a
+       block, top-aligned in a 34-36px box; centre it like the native one. */
+    select:not([multiple]):not([size]) { display: inline-flex; align-items: center; }
+    .ui-f select:not([multiple]):not([size]) { display: flex; }
+    /* base-select stops sizing the button to its longest option; the
+       toolbar selects get a floor so the bar does not reflow on change. */
+    .chart-controls .chart-select { min-inline-size: 104px; }
+    .chart-tz-select { min-inline-size: 96px; }
+
+    /* The batch-B chevron is a background-image; drop the second one the
+       browser would add. The copilot model picker has no background
+       chevron, so it keeps the native icon, tuned to match. */
+    select:not([multiple]):not([size])::picker-icon { display: none; }
+    .copilot-model-sel::picker-icon {
+        display: block; color: var(--text-dim); font-size: 10px; margin-inline-start: 4px;
+        transition: rotate var(--t-fast);
+    }
+    .copilot-model-sel:open::picker-icon { rotate: 180deg; }
+
+    select:not([multiple]):not([size])::picker(select) {
+        background: var(--surface); color: var(--text);
+        border: 1px solid var(--border); border-radius: var(--r-sm);
+        box-shadow: var(--shadow-pop);
+        padding: 4px; margin-block: 4px;
+        max-block-size: min(340px, 60vh); overflow-y: auto;
+        scrollbar-width: thin; scrollbar-color: rgba(var(--text-dim-rgb), .45) transparent;
+        font: inherit; font-family: var(--sans); font-size: var(--fs-base);
+        /* Enter: fade + 4px drop. Exit runs the same transition backwards;
+           overlay/display allow-discrete keep it in the top layer until done. */
+        opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top center;
+        transition: opacity var(--t-fast) ease-out, transform var(--t-fast) ease-out,
+                    overlay var(--t-fast) allow-discrete, display var(--t-fast) allow-discrete;
+    }
+    select:not([multiple]):not([size]):open::picker(select) { opacity: 1; transform: none; }
+    @starting-style {
+        select:not([multiple]):not([size]):open::picker(select) { opacity: 0; transform: translateY(-4px) scale(.98); }
+    }
+
+    select:not([multiple]):not([size]) option {
+        display: flex; align-items: center; gap: 8px;
+        min-block-size: 30px; padding: 0 10px 0 10px;
+        border-radius: var(--r-inner);
+        background: transparent; color: var(--text);
+        white-space: nowrap; cursor: pointer;
+        /* Lights instantly, fades out: the highlight follows the pointer
+           instead of trailing it (the hover rule zeroes the duration). */
+        transition: background-color .15s ease-out;
+    }
+    select:not([multiple]):not([size]) option:is(:hover, :focus-visible) {
+        background: rgba(var(--text-dim-rgb), .14); outline: none; transition-duration: 0s;
+    }
+    select:not([multiple]):not([size]) option:checked { font-weight: 600; }
+    select:not([multiple]):not([size]) option::checkmark {
+        order: 1; margin-inline-start: auto; padding-inline-start: 12px;
+        color: var(--blue); font-weight: 600;
+    }
+    select:not([multiple]):not([size]) option:disabled { color: var(--text-dim); opacity: .55; cursor: default; }
+    /* A "pick one" placeholder row (value="") reads as a hint, not a choice. */
+    select:not([multiple]):not([size]) option[value=""] { color: var(--text-dim); }
+
+    /* Outcome lists: a dot carries the result's tone, so a stop and a
+       target are told apart before the label is read. CSS only — the
+       label text stays complete for every browser that shows no dot. */
+    /* Base rule kept at lower specificity than the tone rules below. */
+    select[name="outcome"] option::before {
+        content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%;
+        background: var(--text-dim); flex: none;
+    }
+    select[name="outcome"] option[value=""]::before { display: none; }
+    select[name="outcome"] option:is([value="tp1"], [value="tp2"])::before { background: var(--green); }
+    select[name="outcome"] option:is([value="stop"], [value="liquidated"])::before { background: var(--red); }
+    select[name="outcome"] option[value="manual"]::before { background: var(--blue); }
+    select[name="outcome"] option[value="timeout"]::before { background: var(--yellow); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+    select::picker(select) { transition: none; }
+}
