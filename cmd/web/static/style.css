@@ -5256,14 +5256,20 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
    Two gates, both deliberate:
    - @supports: everything else (Firefox, iOS 26) keeps today's native
      select untouched — nothing breaks, it just isn't upgraded.
-   - (pointer: fine): a phone loses the native scroll wheel under
-     base-select, which is the better picker on a touch screen. Desktop
-     first; widen only after trying it on a phone.
+   - (any-pointer: fine), (min-width: 1024px): a phone loses the native
+     scroll wheel under base-select, which is the better picker on a touch
+     screen. Desktop first; widen only after trying it on a phone. The
+     width arm is there because pointer queries are not reliable on the
+     desktop: the user's Mac Chrome 158 (no touch device) reports its
+     pointer as not fine (2026-12-06), so `(pointer: fine)` skipped the
+     whole block on the one machine it was for. No phone is 1024 CSS px
+     wide; an iPad in landscape is, and gets the drawn list once Safari 27
+     ships — acceptable, it is a large touch target either way.
    The closed control keeps the batch-B look (border, chevron, heights);
    only the list changes.
    ===================================================================== */
 @supports (appearance: base-select) {
-  @media (pointer: fine) {
+  @media (any-pointer: fine), (min-width: 1024px) {
     select:not([multiple]):not([size]),
     select:not([multiple]):not([size])::picker(select) {
         appearance: base-select;
