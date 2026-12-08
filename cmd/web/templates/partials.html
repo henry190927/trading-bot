@@ -2,7 +2,7 @@
 {{/* icon — the one line-icon set. Emoji are not icons: they render */}}
 {{/* differently per OS and never match the type around them.       */}}
 {{/* ============================================================ */}}
-{{define "icon"}}<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{if eq . "today"}}<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>{{else if eq . "chart"}}<path d="M7 3v4M7 17v4M17 6v3M17 15v3"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/>{{else if eq . "portfolio"}}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>{{else if eq . "research"}}<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>{{else if eq . "settings"}}<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>{{else if eq . "bell"}}<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>{{else if eq . "search"}}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>{{else if eq . "menu"}}<path d="M4 6h16M4 12h16M4 18h16"/>{{else if eq . "logo"}}<path d="M4 18 10 9l4 5 6-9"/>{{else if eq . "alert"}}<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>{{else if eq . "flag"}}<path d="M4 21V4M4 4h12l-2 4 2 4H4"/>{{else if eq . "plus"}}<path d="M12 5v14M5 12h14"/>{{else if eq . "arrow"}}<path d="M5 12h14M13 6l6 6-6 6"/>{{else if eq . "check"}}<path d="M20 6 9 17l-5-5"/>{{else if eq . "pause"}}<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>{{else if eq . "wallet"}}<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>{{else if eq . "pulse"}}<path d="M3 12h4l3-7 4 14 3-7h4"/>{{else if eq . "collapse"}}<path d="M15 6l-6 6 6 6"/><path d="M20 4v16"/>{{else if eq . "copy"}}<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>{{else if eq . "x"}}<path d="M6 6l12 12M18 6 6 18"/>{{else if eq . "stop"}}<rect x="7" y="7" width="10" height="10" rx="1.5"/>{{else if eq . "panel-right"}}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>{{else if eq . "chevron"}}<path d="m9 6 6 6-6 6"/>{{else if eq . "send"}}<path d="M12 19V5M6 11l6-6 6 6"/>{{else if eq . "spark"}}<path d="M12 3c.6 4.2 2.3 6.4 7 7.5-4.7 1.1-6.4 3.3-7 7.5-.6-4.2-2.3-6.4-7-7.5 4.7-1.1 6.4-3.3 7-7.5z"/><path d="M19 3.5v3M17.5 5h3"/>{{end}}</svg>{{end}}
+{{define "icon"}}<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{if eq . "today"}}<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>{{else if eq . "chart"}}<path d="M7 3v4M7 17v4M17 6v3M17 15v3"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="9" width="4" height="6" rx="1"/>{{else if eq . "portfolio"}}<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>{{else if eq . "research"}}<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>{{else if eq . "settings"}}<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>{{else if eq . "bell"}}<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>{{else if eq . "search"}}<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>{{else if eq . "menu"}}<path d="M4 6h16M4 12h16M4 18h16"/>{{else if eq . "logo"}}<path d="M4 18 10 9l4 5 6-9"/>{{else if eq . "alert"}}<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>{{else if eq . "flag"}}<path d="M4 21V4M4 4h12l-2 4 2 4H4"/>{{else if eq . "plus"}}<path d="M12 5v14M5 12h14"/>{{else if eq . "arrow"}}<path d="M5 12h14M13 6l6 6-6 6"/>{{else if eq . "check"}}<path d="M20 6 9 17l-5-5"/>{{else if eq . "pause"}}<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>{{else if eq . "wallet"}}<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>{{else if eq . "pulse"}}<path d="M3 12h4l3-7 4 14 3-7h4"/>{{else if eq . "collapse"}}<path d="M15 6l-6 6 6 6"/><path d="M20 4v16"/>{{else if eq . "copy"}}<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>{{else if eq . "x"}}<path d="M6 6l12 12M18 6 6 18"/>{{else if eq . "stop"}}<rect x="7" y="7" width="10" height="10" rx="1.5"/>{{else if eq . "panel-right"}}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>{{else if eq . "chevron"}}<path d="m9 6 6 6-6 6"/>{{else if eq . "send"}}<path d="M12 19V5M6 11l6-6 6 6"/>{{else if eq . "calendar"}}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>{{else if eq . "book"}}<path d="M4 19.5V5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/>{{else if eq . "bolt"}}<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>{{else if eq . "bulb"}}<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>{{else if eq . "sun"}}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>{{else if eq . "globe"}}<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>{{else if eq . "rows"}}<path d="M4 6h16M4 10h16M4 14h16M4 18h16"/>{{else if eq . "spark"}}<path d="M12 3c.6 4.2 2.3 6.4 7 7.5-4.7 1.1-6.4 3.3-7 7.5-.6-4.2-2.3-6.4-7-7.5 4.7-1.1 6.4-3.3 7-7.5z"/><path d="M19 3.5v3M17.5 5h3"/>{{end}}</svg>{{end}}
 
 {{/* ============================================================ */}}
 {{/* topnav — the shell every page includes: rail, top bar with the */}}
@@ -171,25 +171,33 @@
 
 <div class="cmdk-backdrop" id="cmdk-backdrop" hidden>
   <div class="cmdk" role="dialog" aria-label="command palette" aria-modal="true">
-    <input class="cmdk-input" id="cmdk-input" type="text" placeholder="{{t "cmdk.placeholder"}}" autocomplete="off" spellcheck="false">
-    <ul class="cmdk-list" id="cmdk-list"></ul>
+    <div class="cmdk-head">{{template "icon" "search"}}<input class="cmdk-input" id="cmdk-input" type="text" placeholder="{{t "cmdk.placeholder"}}" autocomplete="off" spellcheck="false"></div>
+    <ul class="cmdk-list" id="cmdk-list" role="listbox"></ul>
+    <div class="cmdk-foot"><span><kbd>↑</kbd><kbd>↓</kbd>{{t "cmdk.hint.move"}}</span><span><kbd>↵</kbd>{{t "cmdk.hint.open"}}</span><span><kbd>esc</kbd>{{t "cmdk.hint.close"}}</span></div>
   </div>
+  <template id="cmdk-ico"><i data-i="today">{{template "icon" "today"}}</i><i data-i="pulse">{{template "icon" "pulse"}}</i><i data-i="chart">{{template "icon" "chart"}}</i><i data-i="check">{{template "icon" "check"}}</i><i data-i="book">{{template "icon" "book"}}</i><i data-i="plus">{{template "icon" "plus"}}</i><i data-i="flag">{{template "icon" "flag"}}</i><i data-i="bolt">{{template "icon" "bolt"}}</i><i data-i="wallet">{{template "icon" "wallet"}}</i><i data-i="calendar">{{template "icon" "calendar"}}</i><i data-i="research">{{template "icon" "research"}}</i><i data-i="bulb">{{template "icon" "bulb"}}</i><i data-i="settings">{{template "icon" "settings"}}</i><i data-i="bell">{{template "icon" "bell"}}</i><i data-i="sun">{{template "icon" "sun"}}</i><i data-i="globe">{{template "icon" "globe"}}</i><i data-i="rows">{{template "icon" "rows"}}</i></template>
 </div>
 <script>
   (function () {
+    // g = group header, i = icon name (rendered once into #cmdk-ico).
     var CMDS = [
-      {t: {{t "tab.today"}}, u: '/today'}, {t: {{t "tab.live"}}, u: '/ops/scan'},
-      {t: {{t "tab.chart"}}, u: '/chart'}, {t: {{t "tab.validate"}}, u: '/validate'},
-      {t: {{t "tab.trades"}}, u: '/journal'}, {t: {{t "cmdk.newTrade"}}, u: '/journal/new'},
-      {t: {{t "tab.setups"}}, u: '/setups'}, {t: {{t "tab.auto"}}, u: '/ops/autotrade'}, {t: {{t "tab.verify"}}, u: '/ops/verify'},
-      {t: {{t "tab.calendar"}}, u: '/calendar'}, {t: {{t "tab.scan"}}, u: '/scan'}, {t: {{t "tab.tips"}}, u: '/tips'},
-      {t: {{t "tab.settings"}}, u: '/ops'}, {t: {{t "tab.alerts"}}, u: '/alerts'},
+      {t: {{t "tab.today"}}, u: '/today', i: 'today'}, {t: {{t "tab.live"}}, u: '/ops/scan', i: 'pulse'},
+      {t: {{t "tab.chart"}}, u: '/chart', i: 'chart'}, {t: {{t "tab.validate"}}, u: '/validate', i: 'check'},
+      {t: {{t "tab.trades"}}, u: '/journal', i: 'book'}, {t: {{t "cmdk.newTrade"}}, u: '/journal/new', i: 'plus'},
+      {t: {{t "tab.setups"}}, u: '/setups', i: 'flag'}, {t: {{t "tab.auto"}}, u: '/ops/autotrade', i: 'bolt'}, {t: {{t "tab.verify"}}, u: '/ops/verify', i: 'wallet'},
+      {t: {{t "tab.calendar"}}, u: '/calendar', i: 'calendar'}, {t: {{t "tab.scan"}}, u: '/scan', i: 'research'}, {t: {{t "tab.tips"}}, u: '/tips', i: 'bulb'},
+      {t: {{t "tab.settings"}}, u: '/ops', i: 'settings'}, {t: {{t "tab.alerts"}}, u: '/alerts', i: 'bell'},
       {t: 'BTC', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=BTC'}, {t: 'ETH', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=ETH'},
       {t: 'XAU', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=XAU'}, {t: 'XAG', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=XAG'},
       {t: 'SNDK', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=SNDK'}, {t: 'NVDA', h: {{t "cmdk.symbol"}}, u: '/chart?symbol=NVDA'},
-      {t: {{t "cmdk.theme"}}, a: 'theme'}, {t: {{t "cmdk.lang"}}, u: '/lang/' + {{.Shell.OtherLang}} + '?next=' + encodeURIComponent(location.pathname + location.search)},
-      {t: {{t "cmdk.density"}}, a: 'density'}
+      {t: {{t "cmdk.theme"}}, a: 'theme', i: 'sun'}, {t: {{t "cmdk.lang"}}, u: '/lang/' + {{.Shell.OtherLang}} + '?next=' + encodeURIComponent(location.pathname + location.search), i: 'globe', g: 'act'},
+      {t: {{t "cmdk.density"}}, a: 'density', i: 'rows'}
     ];
+    CMDS.forEach(function (c) { c.g = c.a || c.g === 'act' ? 'act' : (c.h ? 'sym' : 'page'); });
+    var GROUP = { page: {{t "cmdk.group.pages"}}, sym: {{t "cmdk.group.symbols"}}, act: {{t "cmdk.group.actions"}} };
+    var ICO = {};
+    var icoTpl = document.getElementById('cmdk-ico');
+    if (icoTpl) icoTpl.content.querySelectorAll('[data-i]').forEach(function (n) { ICO[n.getAttribute('data-i')] = n.innerHTML; });
     // Symbol search (symbol catalog P2): typing also queries
     // /api/instruments, so any viewable symbol is one Enter away. Mode 'add'
     // (the + on /chart's strip) shows only symbols and adds the pick to the
@@ -199,22 +207,51 @@
       'commodity': {{t "cmdk.class.commodity"}}, 'index': {{t "cmdk.class.index"}}, 'tw-stock': {{t "cmdk.class.tw-stock"}}
     };
     var TXT = { trad: {{t "cmdk.tradable"}}, view: {{t "cmdk.viewOnly"}}, added: {{t "cmdk.added"}},
-                ph: {{t "cmdk.placeholder"}}, addPh: {{t "cmdk.addPlaceholder"}} };
+                ph: {{t "cmdk.placeholder"}}, addPh: {{t "cmdk.addPlaceholder"}}, empty: {{t "cmdk.empty"}} };
     var SYM_H = {{t "cmdk.symbol"}};
     var bd = document.getElementById('cmdk-backdrop'), inp = document.getElementById('cmdk-input'), list = document.getElementById('cmdk-list');
     if (!bd || !inp || !list) return;
     var sel = 0, filtered = CMDS, mode = 'nav', instr = [], seq = 0, timer = null;
     function fuzzy(q, s) { q = q.toLowerCase(); s = s.toLowerCase(); var i = 0; for (var j = 0; j < s.length && i < q.length; j++) { if (s[j] === q[i]) i++; } return i === q.length; }
-    function render() {
-      list.innerHTML = '';
-      filtered.forEach(function (c, i) {
-        var li = document.createElement('li'); li.className = 'cmdk-item' + (i === sel ? ' sel' : '');
-        var tt = document.createElement('span'); tt.className = 'cmdk-t'; tt.textContent = c.t; li.appendChild(tt);
-        if (c.h) { var hh = document.createElement('span'); hh.className = 'cmdk-h'; hh.textContent = c.h; li.appendChild(hh); }
-        if (c.tag) { var tg = document.createElement('span'); tg.className = 'cmdk-tag' + (c.trad ? ' tradable' : ''); tg.textContent = c.tag; li.appendChild(tg); }
-        li.addEventListener('click', function () { run(c); });
-        list.appendChild(li);
+    var rows = [];
+    // Selection moves by class, not by re-rendering: rebuilding the list
+    // under the pointer on every hover would flicker and lose the scroll.
+    function mark() {
+      rows.forEach(function (li, i) {
+        li.classList.toggle('sel', i === sel);
+        if (i === sel) li.setAttribute('aria-selected', 'true'); else li.removeAttribute('aria-selected');
       });
+      if (rows[sel]) rows[sel].scrollIntoView({ block: 'nearest' });
+    }
+    function render() {
+      list.innerHTML = ''; rows = [];
+      if (!filtered.length) {
+        var e = document.createElement('li'); e.className = 'cmdk-empty'; e.textContent = TXT.empty; list.appendChild(e);
+        return;
+      }
+      var g = null;
+      filtered.forEach(function (c, i) {
+        if (c.g !== g) {
+          g = c.g;
+          var gh = document.createElement('li'); gh.className = 'cmdk-group'; gh.setAttribute('role', 'presentation');
+          gh.textContent = GROUP[g] || ''; list.appendChild(gh);
+        }
+        var li = document.createElement('li'); li.className = 'cmdk-item'; li.setAttribute('role', 'option');
+        var ic = document.createElement('span');
+        if (c.i && ICO[c.i]) { ic.className = 'cmdk-ico'; ic.innerHTML = ICO[c.i]; }
+        else { ic.className = 'cmdk-ico mono'; ic.textContent = String(c.t || '?').charAt(0); }
+        li.appendChild(ic);
+        var tt = document.createElement('span'); tt.className = 'cmdk-t'; tt.textContent = c.t; li.appendChild(tt);
+        if (c.h && c.h !== SYM_H) { var hh = document.createElement('span'); hh.className = 'cmdk-h'; hh.textContent = c.h; li.appendChild(hh); }
+        var end = document.createElement('span'); end.className = 'cmdk-end';
+        if (c.tag) { var tg = document.createElement('span'); tg.className = 'cmdk-tag' + (c.trad ? ' tradable' : ''); tg.textContent = c.tag; end.appendChild(tg); }
+        var en = document.createElement('span'); en.className = 'cmdk-enter'; en.textContent = '↵'; end.appendChild(en);
+        li.appendChild(end);
+        li.addEventListener('mousemove', function () { if (sel !== i) { sel = i; mark(); } });
+        li.addEventListener('click', function () { run(c); });
+        list.appendChild(li); rows.push(li);
+      });
+      mark();
     }
     function compose() {
       var q = inp.value.trim();
@@ -236,7 +273,7 @@
         .then(function (d) {
           if (my !== seq) return; // an older query answered late
           instr = ((d && d.items) || []).map(function (it) {
-            return { t: it.display, key: it.key, h: (CLS[it.class] || it.class || '') + ' · ' + (it.venue || '') + (it.quote ? ' · ' + it.quote : ''),
+            return { g: 'sym', t: it.display, key: it.key, h: (CLS[it.class] || it.class || '') + ' · ' + (it.venue || '') + (it.quote ? ' · ' + it.quote : ''),
                      tag: it.tradable ? TXT.trad : TXT.view, trad: it.tradable, sym: true };
           });
           compose();
@@ -287,8 +324,8 @@
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); bd.hidden ? open() : close(); return; }
       if (bd.hidden) return;
       if (e.key === 'Escape') { close(); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, filtered.length - 1); render(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); render(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, filtered.length - 1); mark(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); mark(); }
       else if (e.key === 'Enter') { e.preventDefault(); if (filtered[sel]) run(filtered[sel]); }
     });
     inp.addEventListener('input', refilter);
