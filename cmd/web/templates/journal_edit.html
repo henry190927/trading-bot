@@ -27,7 +27,7 @@
     <div class="ui-f-row">
       <div class="ui-f">
         <label for="symbol">{{t "th.symbol"}}</label>
-        <select name="symbol" id="symbol" required>
+        <select name="symbol" id="symbol" required data-combo data-combo-search="{{t "combo.search"}}" data-combo-empty="{{t "cmdk.empty"}}">
           {{$cur := .Trade.Symbol}}
           {{range .Symbols}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
         </select>
@@ -57,7 +57,7 @@
     <div class="ui-f-row">
       <div class="ui-f">
         <label for="anchor">{{t "trades.anchor"}}</label>
-        <input type="text" name="anchor" id="anchor" list="anchor-suggestions" value="{{.Trade.Anchor}}" autocomplete="off">
+        <input type="text" name="anchor" id="anchor" list="anchor-suggestions" data-combo value="{{.Trade.Anchor}}" autocomplete="off">
         <datalist id="anchor-suggestions">{{range .Anchors}}<option value="{{.}}">{{end}}</datalist>
       </div>
       <div class="ui-f"><label for="leverage">{{t "jf.leverage"}} <span class="ui-hint">{{t "jf.zeroUnrecorded"}}</span></label><input type="number" min="0" max="500" step="1" name="leverage" id="leverage" value="{{if .Trade.Leverage}}{{.Trade.Leverage}}{{end}}" placeholder="0"></div>

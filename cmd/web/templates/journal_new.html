@@ -24,7 +24,7 @@
     <div class="ui-f-row">
       <div class="ui-f">
         <label for="symbol">{{t "th.symbol"}}</label>
-        <select name="symbol" id="symbol" required>
+        <select name="symbol" id="symbol" required data-combo data-combo-search="{{t "combo.search"}}" data-combo-empty="{{t "cmdk.empty"}}">
           <option value="">{{t "f.pick"}}</option>
           {{$cur := .Symbol}}
           {{range .Symbols}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}
@@ -46,7 +46,7 @@
     <div class="ui-f-row">
       <div class="ui-f">
         <label for="anchor">{{t "trades.anchor"}} <span class="ui-hint">{{t "jf.anchorHint"}}</span></label>
-        <input type="text" name="anchor" id="anchor" list="anchor-suggestions" value="{{.Anchor}}" autocomplete="off">
+        <input type="text" name="anchor" id="anchor" list="anchor-suggestions" data-combo value="{{.Anchor}}" autocomplete="off">
         <datalist id="anchor-suggestions">{{range .Anchors}}<option value="{{.}}">{{end}}</datalist>
       </div>
       <div class="ui-f"><label for="tf">TF <span class="ui-hint">{{t "jf.tfHint"}}</span></label><input type="text" name="tf" id="tf" value="{{.TF}}" placeholder="1h"></div>

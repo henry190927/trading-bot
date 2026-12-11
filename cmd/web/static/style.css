@@ -5588,3 +5588,98 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
 
 /* #14 Secondary text one step quieter than labels. */
 .cmdk-h, input::placeholder, textarea::placeholder { color: var(--text-faint); }
+
+/* =====================================================================
+   Combobox (UI survey 2026-12, phase 2; static/combo.js). A trigger that
+   looks like the field it replaces, and a popover in the menus' language
+   with a search box, group headers and a check on the current value.
+   ===================================================================== */
+.combo { position: relative; display: inline-flex; min-width: 0; }
+.ui-f .combo { display: flex; width: 100%; }
+/* The real <select> stays for forms and page code; off-screen, not
+   display:none, so `required` can still anchor its message. */
+.combo-native {
+    position: absolute !important; left: 0; bottom: 0;
+    width: 1px !important; height: 1px !important; min-width: 0 !important;
+    opacity: 0; pointer-events: none;
+}
+.combo-trigger {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; height: 36px; box-sizing: border-box;
+    padding: 0 10px 0 12px;
+    border: 1px solid var(--border); border-radius: var(--r-sm);
+    background: var(--surface-2); color: var(--text);
+    font: inherit; font-size: var(--fs-base); text-align: left;
+    cursor: pointer;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+.combo-trigger:hover { border-color: var(--border-hover); }
+.combo.is-open .combo-trigger, .combo-trigger:focus-visible {
+    outline: none;
+    border-color: rgba(var(--blue-rgb), .85);
+    box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .35);
+}
+.combo-trigger.is-invalid { border-color: var(--red); }
+.combo-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.combo-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-trigger.is-placeholder .combo-val { color: var(--text-faint); }
+.combo-chev { flex: none; width: 15px; height: 15px; color: var(--text-dim); transition: transform var(--t-fast) var(--ease-out); }
+.combo.is-open .combo-chev { transform: rotate(180deg); }
+.chart-sym-group .combo-trigger { width: auto; min-width: 120px; height: 34px; font-weight: 600; }
+
+.combo-pop {
+    position: fixed; inset: auto; margin: 0;
+    width: max-content; max-width: min(420px, calc(100vw - 16px));
+    padding: 0;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: var(--r-sm);
+    box-shadow: var(--shadow-2);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+    transition: opacity .12s ease, transform .12s cubic-bezier(.2,.8,.2,1),
+                overlay .12s allow-discrete, display .12s allow-discrete;
+}
+.combo-pop:popover-open { display: flex; flex-direction: column; }
+@starting-style {
+    .combo-pop:popover-open { opacity: 0; transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) { .combo-pop { transition: none; } }
+.combo-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 10px; border-bottom: 1px solid var(--border);
+}
+.combo-mag { flex: none; width: 15px; height: 15px; color: var(--text-dim); }
+.combo-search, .combo-search:focus, .combo-search:focus-visible {
+    flex: 1; min-width: 0; height: 36px; padding: 0;
+    border: 0; outline: none; box-shadow: none; background: transparent;
+    color: var(--text); font: inherit; font-size: var(--fs-base);
+}
+.combo-list {
+    list-style: none; margin: 0; padding: 4px;
+    max-height: min(340px, 55vh); overflow-y: auto;
+    scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+    scroll-padding-block: 26px 4px;
+}
+.combo-group {
+    padding: 8px 8px 3px; color: var(--text-dim);
+    font-size: 11px; font-weight: 500; letter-spacing: .04em;
+}
+.combo-group:first-child { padding-top: 4px; }
+.combo-opt {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 30px; padding: 0 8px 0 10px;
+    border-radius: var(--r-inner);
+    font-size: var(--fs-sm); cursor: pointer;
+    transition: background-color .15s var(--ease-out);
+}
+.combo-opt.active { background: rgba(var(--text-dim-rgb), .14); transition-duration: 0s; }
+.combo-opt[aria-selected="true"] .combo-t { font-weight: 600; }
+.combo-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo-h { color: var(--text-faint); font-size: var(--fs-xs); white-space: nowrap; }
+.combo-check { margin-left: auto; flex: none; width: 14px; height: 14px; color: var(--blue); }
+.combo-action { color: var(--blue); margin-top: 4px; position: relative; }
+.combo-action::before {
+    content: ""; position: absolute; left: 2px; right: 2px; top: -3px;
+    height: 1px; background: var(--border);
+}
+.combo-empty { padding: 18px 10px; text-align: center; color: var(--text-dim); font-size: var(--fs-sm); }

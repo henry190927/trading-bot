@@ -22,7 +22,7 @@
     <div class="ui-f-row">
       <div class="ui-f">
         <label for="symbol">{{t "th.symbol"}}</label>
-        <select name="symbol" id="symbol" required>
+        <select name="symbol" id="symbol" required data-combo data-combo-search="{{t "combo.search"}}" data-combo-empty="{{t "cmdk.empty"}}">
           <option value="">{{t "f.pick"}}</option>
           {{$cur := .Symbol}}
           {{range .Symbols}}<option value="{{.}}" {{if eq . $cur}}selected{{end}}>{{.}}</option>{{end}}

@@ -28,7 +28,7 @@
   <div class="chart-controls">
   <div class="chart-toolbar">
     <div class="chart-sym-group">
-      <select id="chart-symbol" class="chart-select">
+      <select id="chart-symbol" class="chart-select" aria-label="{{t "th.symbol"}}" data-combo data-combo-search="{{t "combo.search"}}" data-combo-empty="{{t "cmdk.empty"}}" data-combo-main="{{t "combo.tradable"}}" data-combo-offlist="{{t "combo.watchlist"}}" data-combo-more="{{t "combo.more"}}">
         {{$cs := .Symbol}}
         {{range .Symbols}}<option value="{{.}}" {{if eq . $cs}}selected{{end}}>{{.}}</option>{{end}}
         {{if .OffList}}<option value="{{.Symbol}}" selected data-offlist="1">{{.SymbolDisplay}}</option>{{end}}
