@@ -50,7 +50,7 @@
   // popover sits in the top layer, so no overflow:auto toolbar clips it.
   function place(pop, anchor) {
     var r = anchor.getBoundingClientRect();
-    pop.style.minWidth = Math.max(r.width, 180) + 'px';
+    pop.style.minWidth = Math.max(r.width, 240) + 'px';
     var h = pop.offsetHeight, w = pop.offsetWidth;
     var below = innerHeight - r.bottom - 8, above = r.top - 8;
     var top = (h > below && above > below) ? Math.max(8, r.top - 4 - h) : r.bottom + 4;

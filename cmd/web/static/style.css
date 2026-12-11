@@ -5683,3 +5683,28 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
     height: 1px; background: var(--border);
 }
 .combo-empty { padding: 18px 10px; text-align: center; color: var(--text-dim); font-size: var(--fs-sm); }
+
+/* ---------------------------------------------------------------------
+   One size up for every open list (user, 12-11: "select 框們整個可以稍微
+   大一點"). 12-13px text on 30px rows read as cramped next to the 36px
+   fields that open them: rows 36px, text 14px, a wider panel.
+   --------------------------------------------------------------------- */
+@supports (appearance: base-select) {
+  @media (any-pointer: fine), (min-width: 1024px) {
+    select:not([multiple]):not([size])::picker(select) { padding: 6px; min-inline-size: 200px; }
+    select:not([multiple]):not([size]) option { min-block-size: 36px; padding: 0 12px; font-size: 14px; }
+  }
+}
+.combo-pop { border-radius: var(--r-md); }
+.combo-head { padding: 0 12px; }
+.combo-mag { width: 16px; height: 16px; }
+.combo-search, .combo-search:focus, .combo-search:focus-visible { height: 44px; font-size: 14px; }
+.combo-list { padding: 6px; max-height: min(400px, 60vh); }
+.combo-group { padding: 10px 10px 4px; font-size: 12px; }
+.combo-opt { min-height: 36px; padding: 0 10px 0 12px; gap: 10px; font-size: 14px; border-radius: 7px; }
+.combo-h { font-size: var(--fs-sm); }
+.combo-check { width: 15px; height: 15px; }
+.layer-menu, .draw-tools-menu { padding: 6px; min-width: 240px; border-radius: var(--r-md); }
+.layer-menu .layer-chip-menuitem,
+.draw-tools-menu .draw-btn-menuitem { min-height: 36px; font-size: 14px; border-radius: 7px; padding: 0 12px 0 10px; }
+.layer-menu .layer-chip-menuitem[data-layer]::before { width: 16px; height: 16px; }
