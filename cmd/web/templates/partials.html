@@ -332,6 +332,42 @@
     bd.addEventListener('click', function (e) { if (e.target === bd) close(); });
   })();
 </script>
+<script>
+  /* select[data-seg] → a .ui-seg row (UI survey #10: a 2-4 way choice reads
+     better as a segmented control than as a dropdown). The select stays in
+     the DOM, hidden, as the value holder: forms still submit it and
+     existing code still reads .value and hears 'change'. */
+  // The topnav partial sits above page content: wait for the whole DOM.
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('select[data-seg]').forEach(function (sel) {
+      var seg = document.createElement('div');
+      seg.className = 'ui-seg'; seg.setAttribute('role', 'radiogroup');
+      var lb = sel.id && document.querySelector('label[for="' + sel.id + '"]');
+      if (lb) seg.setAttribute('aria-label', lb.textContent.trim());
+      function paint() {
+        seg.querySelectorAll('button').forEach(function (b) {
+          var on = b.getAttribute('data-v') === sel.value;
+          b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+      }
+      Array.prototype.forEach.call(sel.options, function (o) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('data-v', o.value);
+        b.textContent = o.textContent;
+        b.addEventListener('click', function () {
+          if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+          paint();
+        });
+        seg.appendChild(b);
+      });
+      // Code that sets .value directly fires no 'change'; it sends 'seg:sync'.
+      sel.addEventListener('change', paint); sel.addEventListener('seg:sync', paint);
+      sel.hidden = true;
+      sel.parentNode.insertBefore(seg, sel.nextSibling);
+      paint();
+    });
+  });
+</script>
 <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
 <script>
   (function () {

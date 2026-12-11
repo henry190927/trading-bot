@@ -51,6 +51,7 @@
     --shadow-2: 0 6px 18px rgba(28,31,36,.12);
     --shadow-card: 0 1px 2px rgba(28,31,36,.04), 0 4px 16px rgba(28,31,36,.05);
     --shadow-pop: 0 2px 6px rgba(28,31,36,.06), 0 12px 32px -8px rgba(28,31,36,.20);
+    --shadow-modal: 0 4px 12px rgba(28,31,36,.08), 0 24px 64px -12px rgba(28,31,36,.28);
     color-scheme: light;
 }
 
@@ -84,8 +85,19 @@
     /* Floating lists (select pickers, menus): a soft drop under a hairline
        border. One value so every popover sits at the same height. */
     --shadow-pop: 0 2px 6px rgba(0,0,0,.25), 0 14px 36px -8px rgba(0,0,0,.65);
+    --shadow-modal: 0 4px 12px rgba(0,0,0,.30), 0 24px 64px -12px rgba(0,0,0,.70);
     --r-inner: 6px;   /* a row inside an 8px container with 2px padding: nested radius = outer − padding */
-    --t-fast: 120ms;
+    --r-xs: 4px;      /* tags, kbd */
+    --t-instant: 60ms; --t-fast: 120ms; --t-base: 160ms;
+    --ease-out: cubic-bezier(.25,.46,.45,.94);
+    /* Grey steps (UI survey 12-06 #1): one border tone was not enough to say
+       rest / hover / emphasis, so hovers invented their own rgba. Derived
+       from --text-dim-rgb, so both themes get them for free. */
+    --border-hover:   rgba(var(--text-dim-rgb), .45);
+    --border-strong:  rgba(var(--text-dim-rgb), .65);
+    --surface-hover:  rgba(var(--text-dim-rgb), .10);
+    --surface-active: rgba(var(--text-dim-rgb), .18);
+    --text-faint:     rgba(var(--text-dim-rgb), .72);
     --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue);
 
     /* Semantic overlays — kill hardcoded rgba/hex bypasses. Resolve per theme
@@ -176,7 +188,7 @@ main {
 
 .factor-axis-mr   { color: var(--mr);     background: var(--mr-bg); }
 .factor-axis-mom  { color: var(--blue); background: var(--info-bg); }
-.factor-axis-both { color: var(--text-dim); background: rgba(255,255,255,0.04); }
+.factor-axis-both { color: var(--text-dim); background: var(--row-hover); }
 
 /* Copy-button overrides for score / diagnose pills — keep their colored
    backgrounds instead of the default surface-2, while inheriting the
@@ -687,7 +699,7 @@ footer {
     min-width: 1.5em;
     text-align: center;
     padding: 0 4px;
-    background: rgba(255,255,255,0.06);
+    background: var(--surface-hover);
     border-radius: 3px;
     font-size: var(--fs-xs);
     color: var(--text-dim);
@@ -703,7 +715,7 @@ footer {
     text-align: center;
     padding: 0 4px;
     margin-left: 2px;
-    background: rgba(255,255,255,0.10);
+    background: var(--surface-active);
     border-radius: 8px;
     font-size: var(--fs-xs);
     color: var(--text-dim);
@@ -754,7 +766,7 @@ footer {
     text-align: center;
     padding: 0 4px;
     margin-left: 4px;
-    background: rgba(255,255,255,0.08);
+    background: var(--surface-hover);
     border-radius: 8px;
     font-size: var(--fs-xs);
     color: var(--text-dim);
@@ -1207,9 +1219,9 @@ footer {
     border-radius: 50%;
     padding: 0;
     cursor: pointer;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.15);
+    box-shadow: 0 0 0 1px var(--border-hover);
 }
-.draw-color-swatch:hover { box-shadow: 0 0 0 1px rgba(255,255,255,0.35); }
+.draw-color-swatch:hover { box-shadow: 0 0 0 1px var(--border-strong); }
 .draw-color-swatch.is-active {
     border-color: #fff;
     box-shadow: 0 0 0 1px var(--surface), 0 0 0 3px currentColor;
@@ -1853,7 +1865,7 @@ footer {
     font-size: var(--fs-base);
 }
 .ai-analysis-body code {
-    background: rgba(255,255,255,0.08);
+    background: var(--surface-hover);
     padding: 0.05rem 0.3rem;
     border-radius: 3px;
     font-size: 0.85em;
@@ -1871,7 +1883,7 @@ footer {
     text-align: left;
 }
 .ai-md-table th {
-    background: rgba(255,255,255,0.06);
+    background: var(--th-bg);
     font-weight: 600;
 }
 /* AI markdown block spacing — tight but readable. Paragraphs, lists,
@@ -2317,7 +2329,7 @@ footer {
 .cal2-cell:active { transform: scale(0.95); }
 .cal2-cell.empty {
     background: var(--bg);
-    border-color: rgba(255, 255, 255, 0.04);
+    border-color: var(--row-hover);
 }
 .cal2-cell.empty .cal2-day {
     color: var(--text-dim);
@@ -3166,13 +3178,13 @@ main { overflow-x: hidden; }
 .chart-ticker-item {
   display: inline-flex; align-items: baseline; gap: .4rem;
   padding: .28rem .6rem; border-radius: 7px; cursor: pointer;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.08);
+  background: var(--row-hover);
+  border: 1px solid var(--border);
   font: inherit; color: inherit; line-height: 1.1;
 }
-.chart-ticker-item:hover { background: rgba(255,255,255,0.07); }
+.chart-ticker-item:hover { background: var(--surface-active); border-color: var(--border-hover); }
 .chart-ticker-item.is-active {
-  border-color: rgba(88,166,255,0.6); background: rgba(88,166,255,0.12);
+  border-color: rgba(var(--blue-rgb),0.6); background: var(--wash-blue);
 }
 .chart-ticker-item .tk-sym { font-weight: 700; font-size: var(--fs-base); }
 .chart-ticker-item .tk-px { font-size: var(--fs-base); font-variant-numeric: tabular-nums; }
@@ -3193,7 +3205,7 @@ main { overflow-x: hidden; }
 
 .ops-zone-log {
   margin-top: .35rem; max-height: 200px; overflow: auto;
-  background: rgba(0,0,0,0.28); border: 1px solid rgba(255,255,255,0.08);
+  background: var(--th-bg); border: 1px solid var(--border);
   border-radius: 6px; padding: .5rem .6rem; font-size: var(--fs-sm); line-height: 1.5;
   white-space: pre-wrap; word-break: break-word;
 }
@@ -5507,3 +5519,72 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     color: var(--blue); font-size: var(--fs-xs); font-weight: 500;
 }
 .alert-panel-head .alert-ackall:hover { background: rgba(var(--blue-rgb), .12); }
+
+/* =====================================================================
+   Polish (UI survey 2026-12, phase 3). Numbers refer to the checklist in
+   docs/ui_survey_2026-12.md §4.
+   ===================================================================== */
+/* #7 Buttons: filter: brightness lit the label and border along with the
+   fill, which is what read as cheap. A wash over the fill instead — works
+   for every variant's own colour, leaves text and border alone. */
+.ui-btn:hover:not(:disabled) { filter: none; background-image: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.09)); }
+.ui-btn:active:not(:disabled) { filter: none; background-image: linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)); }
+.ui-btn.ghost:hover:not(:disabled) { background-image: none; background-color: var(--surface-hover); border-color: var(--border-hover); }
+.ui-btn.ghost:active:not(:disabled) { background-image: none; background-color: var(--surface-active); }
+
+/* #8 Fields: a crisp 1px ring instead of a 3px glow. */
+input:focus-visible, select:focus, textarea:focus,
+.ui-f input:focus, .ui-f select:focus, .ui-f textarea:focus,
+.quick-row input:focus, .quick-row textarea:focus, .partial-row input:focus {
+    border-color: rgba(var(--blue-rgb), .85);
+    box-shadow: 0 0 0 1px rgba(var(--blue-rgb), .35);
+}
+.ui-f input:hover:not(:focus), .ui-f textarea:hover:not(:focus) { border-color: var(--border-hover); }
+
+/* #6 Rows light up at once and fade out (Linear: highlightFadeIn 0s /
+   highlightFadeOut .15s), so a sweep down a list feels attached to the
+   pointer. */
+.dt tbody tr, .chart-ticker-item, .cmdk-item,
+.layer-menu .layer-chip-menuitem, .draw-tools-menu .draw-btn-menuitem,
+.alert-panel-head .alert-ackall {
+    transition: background-color .15s var(--ease-out), border-color .15s var(--ease-out);
+}
+.dt tbody tr:hover, .chart-ticker-item:hover, .cmdk-item.sel,
+.layer-menu .layer-chip-menuitem:hover, .draw-tools-menu .draw-btn-menuitem:hover,
+.alert-panel-head .alert-ackall:hover { transition-duration: 0s; }
+
+/* #2 #12 Modals: one modal shadow, a radius from the scale, and an entry
+   motion like the menus'. */
+.modal.quick-modal {
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-modal);
+    transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
+}
+.modal-backdrop { backdrop-filter: blur(2px); transition: opacity var(--t-base) var(--ease-out); }
+@starting-style {
+    .modal-backdrop { opacity: 0; }
+    .modal.quick-modal { opacity: 0; transform: translateY(8px) scale(.98); }
+}
+html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
+@media (prefers-reduced-motion: reduce) {
+    .modal.quick-modal, .modal-backdrop { transition: none; }
+}
+
+/* #17 Scrollbars in the floating and scrolling panels. */
+.cmdk-list, .alert-panel, .layer-menu, .dt-scroll, .copilot-log, .ops-zone-log {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+/* #18 One kbd look: the top-bar ⌘K hint and the palette footer. */
+.ui-kbd, .at-search kbd, .cmdk-foot kbd {
+    display: inline-grid; place-items: center;
+    min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box;
+    border: 1px solid var(--border); border-radius: var(--r-xs);
+    box-shadow: inset 0 -1px 0 var(--border);
+    background: var(--surface);
+    font-family: var(--mono); font-size: 10.5px; line-height: 1; color: var(--text-dim);
+}
+
+/* #14 Secondary text one step quieter than labels. */
+.cmdk-h, input::placeholder, textarea::placeholder { color: var(--text-faint); }

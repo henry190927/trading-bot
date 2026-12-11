@@ -491,7 +491,7 @@
         <p class="fit-lead">{{t "fit.lead"}}</p>
         <div class="fit-controls">
           <label for="fit-tf">{{t "fit.tf"}}</label>
-          <select id="fit-tf"><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option></select>
+          <select id="fit-tf" data-seg><option value="1h">1h</option><option value="2h">2h</option><option value="4h">4h</option></select>
           <button type="button" class="ui-btn sm" id="fit-run">{{t "fit.run"}}</button>
         </div>
         <div class="fit-progress" id="fit-progress" hidden><div class="fit-bar"><b id="fit-bar"></b></div><span id="fit-progress-text"></span></div>
@@ -5321,6 +5321,7 @@
     document.getElementById('fit-sym').textContent = symLabel();
     var tf = chartTF();
     tfSel.value = /^(1h|2h|4h)$/.test(tf) ? tf : '1h';
+    tfSel.dispatchEvent(new Event('seg:sync'));
     out.innerHTML = ''; foot.hidden = true; errEl.hidden = true; prog.hidden = true;
     bd.classList.remove('hidden');
     poll();
