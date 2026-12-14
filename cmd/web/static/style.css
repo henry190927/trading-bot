@@ -5708,3 +5708,21 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
 .layer-menu .layer-chip-menuitem,
 .draw-tools-menu .draw-btn-menuitem { min-height: 36px; font-size: 14px; border-radius: 7px; padding: 0 12px 0 10px; }
 .layer-menu .layer-chip-menuitem[data-layer]::before { width: 16px; height: 16px; }
+
+/* ⌘K / add-to-watchlist dialog, the same step up (user, 12-14: the symbol
+   suggestion dialog was still small after the 12-11 list bump). */
+.cmdk { width: min(680px, 94vw); }
+.cmdk-head { padding: 0 18px; gap: 12px; }
+.cmdk-head .ico { width: 20px; height: 20px; }
+.cmdk-input { padding: 18px 0; font-size: 16px; }
+.cmdk-list { padding: 8px; max-height: min(520px, 62vh); }
+.cmdk-group { padding: 12px 12px 6px; font-size: 12px; }
+.cmdk-item { min-height: 44px; padding: 0 12px; gap: 12px; border-radius: 8px; }
+.cmdk-ico { width: 28px; height: 28px; border-radius: 7px; }
+.cmdk-ico .ico { width: 16px; height: 16px; }
+.cmdk-ico.mono { font-size: 12px; }
+.cmdk-t { font-size: 14px; }
+.cmdk-h { font-size: var(--fs-sm); }
+.cmdk-tag { font-size: var(--fs-sm); padding: 1px 8px; border-radius: var(--r-pill); }
+.cmdk-enter { font-size: 13px; }
+.cmdk-foot { padding: 10px 18px; font-size: 12px; }
