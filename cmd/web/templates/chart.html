@@ -897,6 +897,7 @@
         "fund.industry": {{t "chart.fund.industry"}},
         "fund.none": {{t "chart.fund.none"}},
         "tf.venueOnly": {{t "chart.tfVenueOnly"}},
+        "load.venueSlow": {{t "chart.venueSlow"}},
         "stat.high24": {{t "chart.high24"}},
         "stat.low24": {{t "chart.low24"}},
         "stat.vol24": {{t "chart.vol24"}},
@@ -1406,6 +1407,11 @@
     var earliestTime = null;
     var loadingHistory = false;
     var noMoreHistory = false;
+    // histGen counts data sets (applyChart). A history page answers for the
+    // set it was asked from; when the symbol or TF changed meanwhile it is
+    // dropped. Without this a slow TWSE page that landed after a switch to
+    // BTC was prepended to BTC's series (and moved earliestTime into it).
+    var histGen = 0, histCtl = null;
     var allCandles = [];
     var allUpper = [];
     var allMid = [];
@@ -2725,10 +2731,22 @@
     // restores everything.
     var curVenue = '';
     var fundSym = null;
+    // The TF the user had before a venue overrode it (BTC 1h → 2330 forces
+    // 1d). Switching back to a BingX symbol restores it; without this BTC
+    // came back on 1d, which read as "the chart did not switch".
+    var tfBeforeVenue = null;
+    // extVenue("twse:2330") = "twse"; "" for BingX, listed ("BTC") or
+    // off-list ("bingx:NCSKTSLA2USD-USDT").
+    function extVenue(key) {
+        var i = (key || '').indexOf(':');
+        var v = i > 0 ? key.slice(0, i) : '';
+        return v === 'bingx' ? '' : v;
+    }
     function syncVenue(data) {
         if (data.symbol && data.symbol !== currentSym()) return;
         curVenue = data.venue || '';
         var tfs = data.timeframes && data.timeframes.length ? data.timeframes : null;
+        if (tfs && data.tf && !tfBeforeVenue && currentTF() !== data.tf) tfBeforeVenue = currentTF();
         tfPills.forEach(function (p) {
             var off = !!tfs && tfs.indexOf(p.dataset.tf) < 0;
             p.disabled = off;
@@ -3231,6 +3249,10 @@
         volSeries.setData(allVol);
         earliestTime = allCandles.length ? allCandles[0].time : null;
         noMoreHistory = false;
+        histGen++;
+        if (histCtl) { histCtl.abort(); histCtl = null; } // frees TWSE's request slot too
+        loadingHistory = false;
+        container.classList.remove('is-switching');
 
         // Event markers on the candlestick series — cached so toggles
         // can filter without re-fetching. Backend already sorts by time.
@@ -3304,12 +3326,16 @@
     function loadMoreHistory() {
         if (loadingHistory || noMoreHistory || !earliestTime) return;
         loadingHistory = true;
+        var gen = histGen;
+        histCtl = window.AbortController ? new AbortController() : null;
         var url = '/api/chart/data?symbol=' + encodeURIComponent(currentSym())
                 + '&tf=' + encodeURIComponent(currentTF())
                 + '&limit=1000&before=' + earliestTime;
-        fetch(url)
+        fetch(url, histCtl ? { signal: histCtl.signal } : undefined)
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
             .then(function (res) {
+                if (gen !== histGen) return; // asked for a data set no longer on screen
+                histCtl = null;
                 loadingHistory = false;
                 if (!res.ok || !res.body.candles || res.body.candles.length === 0) {
                     noMoreHistory = true;
@@ -3346,6 +3372,8 @@
                 scheduleVPUpdate();
             })
             .catch(function (e) {
+                if (gen !== histGen) return;
+                histCtl = null;
                 loadingHistory = false;
                 console.warn('history load failed', e);
             });
@@ -3882,6 +3910,7 @@
         return msg;
     }
     function showLoadError(msg) {
+        container.classList.remove('is-switching');
         msg = humanErr(msg) || 'load failed';
         linerEl.textContent = '⚠ ' + msg;
         bannerEl.className = 'chart-header band-avoid';
@@ -3956,8 +3985,11 @@
         if (typeof favs === 'undefined') return;
 
         var tf = currentTF(), here = currentSym();
+        // Other venues are skipped: a cold TWSE stock is ~25s of a rate-
+        // limited host and would queue ahead of the user's own next click,
+        // and a warm one already answers in milliseconds.
         var list = Object.keys(favs).filter(function (k) {
-            return favs[k] && k !== here && !payloadMemo.get(k, tf);
+            return favs[k] && k !== here && !extVenue(k) && !payloadMemo.get(k, tf);
         }).slice(0, 4);          // payloadMemo holds 8; leave room for browsing
         if (!list.length) return;
 
@@ -3989,22 +4021,37 @@
     // had no guard at all; the memo makes fast switching pleasant enough to
     // hit that race routinely.
     var loadSeq = 0;
+    // The superseded load is aborted, not just ignored: the server stops
+    // with it, so leaving a stock mid-walk frees TWSE's request slot for
+    // the next one instead of finishing a ~25s fetch nobody will see.
+    var loadCtl = null;
 
     function load() {
         var sym = currentSym(), tf = currentTF();
         var seq = ++loadSeq;
+        if (loadCtl) loadCtl.abort();
+        loadCtl = window.AbortController ? new AbortController() : null;
+        // Known from the key already: pollTick must not ask for a TWSE stock
+        // at the previous symbol's TF while its first load is still running.
+        curVenue = extVenue(sym);
 
         var cached = payloadMemo.get(sym, tf);
         if (cached) {
             applyChart(cached);
             applyHeader(cached);
             linerEl.textContent = currentSymLabel() + ' ' + tf + ' · ' + CT['load.updating'];
+        } else if (curVenue) {
+            // Up to ~25s on a first view: say so, and dim the previous
+            // symbol's chart so it is not mistaken for this one.
+            container.classList.add('is-switching');
+            linerEl.textContent = CT['load.loading'] + ' ' + currentSymLabel() + '… ' + CT['load.venueSlow'];
         } else {
             linerEl.textContent = CT['load.loading'] + ' ' + sym + ' ' + tf + '…';
         }
         loadBias();
         loadTickers();
-        fetch('/api/chart/data?symbol=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf) + '&limit=' + INIT_BARS)
+        fetch('/api/chart/data?symbol=' + encodeURIComponent(sym) + '&tf=' + encodeURIComponent(tf) + '&limit=' + INIT_BARS,
+              loadCtl ? { signal: loadCtl.signal } : undefined)
             .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
             .then(function (res) {
                 if (seq !== loadSeq) { return; }   // a newer switch owns the chart now
@@ -4068,6 +4115,11 @@
     })();
     releaseAfterPointerPick(document.getElementById('chart-tz-select'));
     symSel.addEventListener('change', function () {
+        if (!extVenue(currentSym()) && tfBeforeVenue) {
+            var want = tfBeforeVenue;
+            tfPills.forEach(function (x) { x.classList.toggle('active', x.dataset.tf === want); });
+        }
+        if (!extVenue(currentSym())) tfBeforeVenue = null;
         history.replaceState({}, '', '/chart?symbol=' + encodeURIComponent(currentSym()) + '&tf=' + currentTF());
         // The chip set depends on the current symbol (an unwatched off-list
         // one gets its own chip), so rebuild rather than only re-highlight.
@@ -4108,12 +4160,17 @@
         if (curVenue && curVenue !== 'bingx') return;
         pollInFlight = true;
         if (window.__chartDebug) console.log('[chart poll] tick', new Date().toISOString());
+        // Any load() since this was sent means another symbol or TF is on
+        // screen. Applied anyway, BTC 1h's forming bar is newer than a TWSE
+        // stock's last daily bar, so it was appended to that chart for good.
+        var pseq = loadSeq;
         fetch('/api/chart/data?symbol=' + encodeURIComponent(currentSym())
               + '&tf=' + encodeURIComponent(currentTF())
               + '&limit=30&light=1&_=' + Date.now(),
               {cache: 'no-store'})
             .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
+                if (pseq !== loadSeq) return;
                 if (!data || !data.candles || data.candles.length === 0) return;
                 // Update last-known candles by time. LWC series.update()
                 // handles either a new bar or a replacement of the

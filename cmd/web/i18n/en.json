@@ -1368,6 +1368,7 @@
   "chart.fund.none": "ETF or no filings: no fundamentals",
   "chart.fund.note": "Raw numbers, not a rating. Prices are not adjusted for dividends; ex-dividend days gap.",
   "chart.tfVenueOnly": "This market has daily bars only",
+  "chart.venueSlow": "first view fetches month by month from TWSE, about 20–30s",
   "chart.viewOnly": "View only",
   "chart.viewOnlyTip": "Not on the tradable list: chart, structure and backtests only — no orders, journal or protection",
   "chart.uncalibrated": "Uncalibrated: default MR, never backtested on this symbol",

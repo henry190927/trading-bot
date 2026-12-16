@@ -5738,3 +5738,8 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
 .cs-fund-grid em.down { color: var(--red); }
 .cs-fund-none { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--text-dim); }
 .cs-fund-note { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); line-height: 1.5; }
+
+/* /chart: the previous symbol's chart, dimmed while a slow venue's first
+   load (TWSE, ~25s) is running, so it is not read as the new symbol. */
+.chart-canvas { transition: opacity .15s ease; }
+.chart-canvas.is-switching { opacity: .35; pointer-events: none; }

@@ -1368,6 +1368,7 @@
   "chart.fund.none": "ETF 或無財報資料,沒有基本面數字",
   "chart.fund.note": "原始數字,不是評等。K 線未還原權息,除息日會有缺口。",
   "chart.tfVenueOnly": "這個市場只有日線",
+  "chart.venueSlow": "第一次開這檔要逐月向證交所抓資料，約 20–30 秒",
   "chart.viewOnly": "僅分析",
   "chart.viewOnlyTip": "不在可交易清單:可以看圖、結構與回測,不能下單、記錄或保護",
   "chart.uncalibrated": "未校準:預設 MR,未經此標的回測",
