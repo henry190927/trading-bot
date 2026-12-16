@@ -5743,3 +5743,34 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
    load (TWSE, ~25s) is running, so it is not read as the new symbol. */
 .chart-canvas { transition: opacity .15s ease; }
 .chart-canvas.is-switching { opacity: .35; pointer-events: none; }
+
+/* Phone fixes (2026-12-16) ------------------------------------------------ */
+
+/* The #18 kbd look (.at-search kbd { display: inline-grid }) sits after the
+   compact top-bar rules and has the same specificity, so it won: the ⌘K chip
+   was squeezed into the 32px icon-only search button on phones. */
+@container apptop (max-width: 820px) { .at-search kbd { display: none; } }
+
+/* KPI tiles are three to a row on phones (~114px): "+0.00R 0 筆" broke
+   inside the count. The count gets its own line instead. */
+@media (max-width: 640px) {
+    .ui-kpi-val small { display: block; margin-left: 0; margin-top: 2px; white-space: nowrap; }
+}
+
+/* /chart drawing tools: a 42px column beside a ~360px plot is width the
+   candles need, while a phone has height to spare. Lay the same buttons
+   out as a row above the plot. */
+@media (max-width: 640px) {
+    .chart-wrap { flex-direction: column; }
+    .chart-draw-sidebar {
+        flex: 0 0 auto;
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 3px 6px;
+        border-right: 1px solid var(--border);
+        border-bottom: 0;
+        border-radius: 6px 6px 0 0;
+    }
+    .draw-sep { width: 1px; height: 20px; margin: 0 4px; }
+    .draw-tools-menu { left: 0; top: 38px; }
+}
