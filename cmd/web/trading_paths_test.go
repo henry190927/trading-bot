@@ -30,9 +30,17 @@ import (
 // unwind) read the symbol from a journal row; the journal rows are covered
 // here through /journal/open and /journal/:id/edit.
 
-type catalogVenue struct{ list []venue.Instrument }
+type catalogVenue struct {
+	name string // "" = bingx
+	list []venue.Instrument
+}
 
-func (v catalogVenue) Venue() string { return "bingx" }
+func (v catalogVenue) Venue() string {
+	if v.name == "" {
+		return "bingx"
+	}
+	return v.name
+}
 func (v catalogVenue) Instruments(context.Context) ([]venue.Instrument, error) {
 	return v.list, nil
 }
@@ -41,13 +49,17 @@ func (v catalogVenue) Klines(context.Context, string, market.Timeframe, int) ([]
 }
 func (v catalogVenue) Timeframes() []market.Timeframe { return nil }
 
-// testCatalog holds TSLA (catalog only) and BTC (on the list).
+// testCatalog holds TSLA (catalog only), BTC (on the list) and the TWSE
+// stock 2330 (another venue, never tradable).
 func testCatalog(t *testing.T) *venue.Registry {
 	t.Helper()
 	reg := venue.NewRegistry("", nil)
 	reg.Register(catalogVenue{list: []venue.Instrument{
 		{Venue: "bingx", Code: "NCSKTSLA2USD-USDT", Display: "TSLA", Class: venue.ClassUSStock, Quote: "USDT"},
 		{Venue: "bingx", Code: "BTC-USDT", Display: "BTC", Class: venue.ClassCrypto, Quote: "USDT", Tradable: true},
+	}})
+	reg.Register(catalogVenue{name: "twse", list: []venue.Instrument{
+		{Venue: "twse", Code: "2330", Display: "2330 台積電", Class: venue.ClassTWStock, Quote: "TWD"},
 	}})
 	if err := reg.Refresh(t.Context()); err != nil {
 		t.Fatal(err)
@@ -70,6 +82,8 @@ func TestResolveViewable(t *testing.T) {
 		{"bingx:NCSKTSLA2USD-USDT", "bingx:NCSKTSLA2USD-USDT", "TSLA", false},
 		{"BINGX:NCSKTSLA2USD-USDT", "bingx:NCSKTSLA2USD-USDT", "TSLA", false},
 		{"NCSKTSLA2USD-USDT", "bingx:NCSKTSLA2USD-USDT", "TSLA", false},
+		{"twse:2330", "twse:2330", "2330 台積電", false},
+		{"TWSE:2330", "twse:2330", "2330 台積電", false},
 	}
 	for _, c := range cases {
 		v, err := s.resolveViewable(c.in)
@@ -84,7 +98,16 @@ func TestResolveViewable(t *testing.T) {
 	if v, _ := s.resolveViewable("NCSKTSLA2USD-USDT"); v.Sym != "NCSKTSLA2USD-USDT" {
 		t.Errorf("TSLA fetch symbol = %q", v.Sym)
 	}
-	for _, bad := range []string{"TSLA", "bingx:NOPE-USDT", "okx:BTC-USDT", ""} {
+	// Another venue's symbol has no BingX contract: Sym stays empty, so a
+	// path that forgot to branch on External fails loudly at BingX instead
+	// of fetching some other contract.
+	if v, _ := s.resolveViewable("twse:2330"); !v.External() || v.Sym != "" || v.Code != "2330" || v.Quote != "TWD" {
+		t.Errorf("twse:2330 = %+v", v)
+	}
+	if v, _ := s.resolveViewable("BTC"); v.External() {
+		t.Error("BTC reported as external")
+	}
+	for _, bad := range []string{"TSLA", "bingx:NOPE-USDT", "okx:BTC-USDT", "2330", "twse:9999", ""} {
 		if _, err := s.resolveViewable(bad); err == nil {
 			t.Errorf("%q resolved", bad)
 		}
@@ -163,7 +186,7 @@ func TestTradingPathsRejectCatalogOnlySymbol(t *testing.T) {
 		return f
 	}
 
-	for _, sym := range []string{"bingx:NCSKTSLA2USD-USDT", "NCSKTSLA2USD-USDT"} {
+	for _, sym := range []string{"bingx:NCSKTSLA2USD-USDT", "NCSKTSLA2USD-USDT", "twse:2330"} {
 		// The premise: the symbol IS viewable. Otherwise a rejection below
 		// would prove nothing.
 		if _, err := s.resolveViewable(sym); err != nil {

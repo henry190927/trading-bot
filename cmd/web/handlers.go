@@ -920,6 +920,18 @@ func (s *server) scanOne(ctx context.Context, sym market.Symbol, tf market.Timef
 		sigCtx.OpenInterest = oiVal
 		sigCtx.PrevOpenInterest = prevOI
 	}
+	return evalView(v, sym, tf, candles, sigCtx, markPrice)
+}
+
+// evalView runs the engine and the validator over a fetched series and fills
+// the view. Shared by scanOne (BingX) and scanVenue (other venues), so the
+// two cannot score the same candles differently. markPrice 0 = no live mark;
+// the last closed close stands in.
+func evalView(v symbolView, sym market.Symbol, tf market.Timeframe, candles []market.Candle, sigCtx signal.Context, markPrice float64) symbolView {
+	if len(candles) == 0 {
+		v.Err = "no candles"
+		return v
+	}
 	v.Signal = signal.Evaluate(signal.Inputs{
 		Symbol: sym, Timeframe: tf, Candles: candles, Ctx: sigCtx,
 		LiveMarkPrice: markPrice, // engine uses for plan-validity suppression
@@ -3933,12 +3945,16 @@ func (s *server) handleChartPage(c *gin.Context) {
 	// user with a cached shell will silently run last-week's code.
 	c.Header("Cache-Control", "no-store, must-revalidate")
 	symbol := strings.ToUpper(defaultStr(c.Query("symbol"), "BTC"))
-	display, offList := symbol, false
+	tf := defaultStr(c.Query("tf"), "1h")
+	display, offList, external := symbol, false, false
 	// A catalog symbol opens under its canonical Key; one the list does not
 	// carry gets its own <option> in the dropdown (chart.html). An unknown
 	// symbol renders as before and the data call reports the error.
 	if vs, err := s.resolveViewable(symbol); err == nil {
-		symbol, display, offList = vs.Key, vs.Display, !vs.Tradable
+		symbol, display, offList, external = vs.Key, vs.Display, !vs.Tradable, vs.External()
+		if !vs.supportsTF(market.Timeframe(tf)) {
+			tf = string(vs.MD.Timeframes()[0])
+		}
 	}
 	// Watchlist entries off the list get dropdown options too, so switching
 	// to one from the strip is an in-page change, not a reload.
@@ -3952,8 +3968,9 @@ func (s *server) handleChartPage(c *gin.Context) {
 		"Symbol":        symbol,
 		"SymbolDisplay": display,
 		"OffList":       offList,
+		"External":      external,
 		"WatchOpts":     watchOpts,
-		"TF":            defaultStr(c.Query("tf"), "1h"),
+		"TF":            tf,
 		"Symbols":       uiSymbols,
 		"TFs":           []string{"5m", "15m", "30m", "1h", "2h", "4h", "1d"},
 	})
@@ -3973,6 +3990,19 @@ func (s *server) handleChartData(c *gin.Context) {
 	sym, short := vs.Sym, vs.Key
 	tfStr := strings.TrimSpace(c.DefaultQuery("tf", "1h"))
 	tf := market.Timeframe(tfStr)
+	// Another venue serves fewer timeframes (TWSE: 1d). Asked for one it
+	// lacks — the user switched from BTC 1h — answer with its first one;
+	// the client follows the tf in the payload.
+	var venueTFs []string
+	if vs.External() {
+		for _, t := range vs.MD.Timeframes() {
+			venueTFs = append(venueTFs, string(t))
+		}
+		if !vs.supportsTF(tf) {
+			tf = vs.MD.Timeframes()[0]
+			tfStr = string(tf)
+		}
+	}
 
 	// light=1 (used by the 2s auto-poll) skips the slowly-changing extras —
 	// session opens + liquidity pools — which each cost a dedicated Klines
@@ -4002,7 +4032,14 @@ func (s *server) handleChartData(c *gin.Context) {
 		_, _ = fmt.Sscanf(v, "%d", &beforeSec)
 	}
 
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
+	timeout := 30 * time.Second
+	if vs.External() {
+		// TWSE's first view of a stock walks ~17 months at one request per
+		// 1.7s (venue/twsevenue). Every month fetched is kept, so a timeout
+		// only costs the rest of the walk, not what was already fetched.
+		timeout = 90 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), timeout)
 	defer cancel()
 
 	// Two paths:
@@ -4019,7 +4056,14 @@ func (s *server) handleChartData(c *gin.Context) {
 	var opens []map[string]any
 	historicalOnly := beforeSec > 0
 
-	if historicalOnly {
+	if vs.External() {
+		var err error
+		candles, view, err = s.venueChartCandles(ctx, vs, tf, limit, beforeSec)
+		if err != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+			return
+		}
+	} else if historicalOnly {
 		endT := time.Unix(beforeSec-1, 0)
 		startT := endT.Add(-time.Duration(limit) * tfDurationSeconds(tf))
 		got, err := s.client.KlinesRange(ctx, sym, tf, startT, endT)
@@ -4179,6 +4223,7 @@ func (s *server) handleChartData(c *gin.Context) {
 			"symbol":    short,
 			"display":   vs.Display,
 			"tradable":  vs.Tradable,
+			"venue":     vs.Venue,
 			"tf":        tfStr,
 			"candles":   ohlcArr,
 			"bollinger": gin.H{"upper": upper, "mid": mid, "lower": lower},
@@ -4292,6 +4337,9 @@ func (s *server) handleChartData(c *gin.Context) {
 		"display":    vs.Display,
 		"tradable":   vs.Tradable,
 		"class":      vs.Class,
+		"venue":      vs.Venue,
+		"quote":      vs.Quote,
+		"timeframes": venueTFs,
 		"tf":         tfStr,
 		"contract":   string(sym),
 		"candles":    ohlcArr,

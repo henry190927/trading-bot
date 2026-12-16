@@ -126,6 +126,11 @@ func (s *server) fitTarget(symbol, tf string) (viewSym, market.Timeframe, error)
 	if err != nil {
 		return viewSym{}, "", err
 	}
+	if vs.External() {
+		// stratfit replays BingX intraday history (funding included);
+		// a daily-only spot venue has neither.
+		return viewSym{}, "", fmt.Errorf("strategy fit runs on BingX contracts only; %s is %s", vs.Display, vs.Venue)
+	}
 	t := market.Timeframe(strings.TrimSpace(tf))
 	if t == "" {
 		t = "1h"

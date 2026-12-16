@@ -13,6 +13,7 @@ import (
 	"github.com/henry190927/trading-bot/market"
 	"github.com/henry190927/trading-bot/oi"
 	"github.com/henry190927/trading-bot/signal"
+	"github.com/henry190927/trading-bot/venue"
 
 	"github.com/gin-gonic/gin"
 )
@@ -260,6 +261,12 @@ func (s *server) handleChartBias(c *gin.Context) {
 	vs, err := s.resolveViewable(c.DefaultQuery("symbol", "BTC"))
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+	if vs.External() {
+		// The strip is a 5-timeframe intraday vote; a daily-only venue has
+		// one timeframe, so there is nothing to align. The client hides it.
+		c.JSON(http.StatusOK, gin.H{"symbol": vs.Key, "tfs": []any{}, "unsupported": true})
 		return
 	}
 	sym, short := vs.Sym, vs.Key
@@ -663,21 +670,40 @@ func (s *server) buildTickers(ctx context.Context) gin.H {
 		row gin.H
 		sym market.Symbol
 		ok  bool
+		ext viewSym // set for another venue's watch row (no BingX contract)
 	}
 	jobs := make([]tkJob, 0, len(tickerSymbols))
 	for _, short := range tickerSymbols {
 		sym, err := resolveWebSymbol(short)
-		jobs = append(jobs, tkJob{gin.H{"symbol": short, "cat": symbolCategory(short)}, sym, err == nil})
+		jobs = append(jobs, tkJob{gin.H{"symbol": short, "cat": symbolCategory(short)}, sym, err == nil, viewSym{}})
 	}
 	// Watchlist entries off the list (watchlist.go) ride along as extra rows
 	// tagged watch:true; /chart's strip and /today's market table show them.
 	// They get no websocket mark, so their price moves at the REST cadence.
 	for _, vs := range s.watchTickerKeys() {
-		jobs = append(jobs, tkJob{gin.H{"symbol": vs.Key, "display": vs.Display, "cat": string(vs.Class), "watch": true}, vs.Sym, true})
+		row := gin.H{"symbol": vs.Key, "display": vs.Display, "cat": string(vs.Class), "watch": true}
+		if vs.External() {
+			row["venue"], row["quote"] = vs.Venue, vs.Quote
+			jobs = append(jobs, tkJob{row: row, ext: vs})
+			continue
+		}
+		jobs = append(jobs, tkJob{row, vs.Sym, true, viewSym{}})
 	}
 	out := make([]gin.H, len(jobs))
 	var wg sync.WaitGroup
 	for i, j := range jobs {
+		if j.ext.External() {
+			// A session venue's last close, from its own cheap quote source.
+			// No mark, no funding; "24h" fields carry the day's range.
+			if q, ok := j.ext.MD.(venue.Quoter); ok {
+				if qt, ok := q.Quote(ctx, j.ext.Code); ok {
+					j.row["price"], j.row["changePct"] = qt.Price, qt.ChangePct
+					j.row["high24"], j.row["low24"] = qt.High, qt.Low
+				}
+			}
+			out[i] = j.row
+			continue
+		}
 		wg.Add(1)
 		go func(idx int, row gin.H, sym market.Symbol, ok bool) {
 			defer wg.Done()

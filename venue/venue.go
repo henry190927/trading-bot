@@ -17,6 +17,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/henry190927/trading-bot/market"
 )
@@ -119,4 +120,25 @@ type MarketData interface {
 // the cache was written is marked correctly without waiting for a refresh.
 type Tradability interface {
 	IsTradable(code string) bool
+}
+
+// Ranger is optionally implemented by a MarketData that can serve an older
+// window by time — the chart's lazy-load of history when the user pans left.
+type Ranger interface {
+	KlinesRange(ctx context.Context, code string, tf market.Timeframe, start, end time.Time) ([]market.Candle, error)
+}
+
+// Quote is a venue's latest price summary for the ticker strip.
+type Quote struct {
+	Price     float64
+	ChangePct float64   // vs the previous close (session venues) or 24h ago
+	High      float64   // the day's range on session venues
+	Low       float64
+	At        time.Time // the trading day / time the quote is for
+}
+
+// Quoter is optionally implemented by a MarketData with a cheap last-price
+// source (e.g. one bulk call for the whole market).
+type Quoter interface {
+	Quote(ctx context.Context, code string) (Quote, bool)
 }

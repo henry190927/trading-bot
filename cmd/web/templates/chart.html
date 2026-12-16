@@ -247,7 +247,7 @@
        rewrites className to "chart-header <band>" on every refresh. */}}
   <section class="cs-card cs-price">
     <div class="chart-header-symrow">
-      <span class="chart-header-sym" id="chart-header-sym">{{.SymbolDisplay}}-USDT</span>
+      <span class="chart-header-sym" id="chart-header-sym">{{.SymbolDisplay}}{{if not .External}}-USDT{{end}}</span>
       <span class="badge badge--lg side-flat" id="chart-side">—</span>
       <span class="chart-header-tf" id="chart-header-tf">{{.TF}}</span>
       <span class="badge view-only-badge" id="chart-view-only" title="{{t "chart.viewOnlyTip"}}">{{t "chart.viewOnly"}}</span>
@@ -262,6 +262,14 @@
       <div><span>{{t "chart.vol24"}}</span><em id="chart-h24-vol">—</em></div>
     </div>
     <div class="chart-header-ctx" id="chart-banner-ctx"></div>
+  </section>
+
+  {{/* TWSE stocks only: raw numbers from TWSE open data, no rating
+       (the scored /tw board was removed 2026-10-18). Filled by loadFund. */}}
+  <section class="cs-card cs-fund" id="cs-fund" hidden>
+    <div class="cs-card-h"><h2>{{t "chart.fund.title"}}</h2><span class="cs-fund-src">{{t "chart.fund.src"}}</span></div>
+    <div class="cs-stats cs-fund-grid" id="cs-fund-grid"></div>
+    <div class="cs-fund-note" id="cs-fund-note">{{t "chart.fund.note"}}</div>
   </section>
 
   {{/* Order follows the mockup: score (with the per-TF tiles), plan,
@@ -881,6 +889,20 @@
     // dictionaries, keys chart.js.*). Placeholders in braces are filled with
     // .replace('{name}', value).
     var CT = {
+        "fund.pe": {{t "chart.fund.pe"}},
+        "fund.pb": {{t "chart.fund.pb"}},
+        "fund.yield": {{t "chart.fund.yield"}},
+        "fund.rev": {{t "chart.fund.rev"}},
+        "fund.gm": {{t "chart.fund.gm"}},
+        "fund.industry": {{t "chart.fund.industry"}},
+        "fund.none": {{t "chart.fund.none"}},
+        "tf.venueOnly": {{t "chart.tfVenueOnly"}},
+        "stat.high24": {{t "chart.high24"}},
+        "stat.low24": {{t "chart.low24"}},
+        "stat.vol24": {{t "chart.vol24"}},
+        "stat.dayHigh": {{t "chart.dayHigh"}},
+        "stat.dayLow": {{t "chart.dayLow"}},
+        "stat.dayVol": {{t "chart.dayVol"}},
         "lean.BOS-up": {{t "chart.js.lean.BOS-up"}},
         "lean.BOS-down": {{t "chart.js.lean.BOS-down"}},
         "lean.CHoCH-up": {{t "chart.js.lean.CHoCH-up"}},
@@ -2652,6 +2674,11 @@
     // On the FIRST load applyHeader runs BEFORE applyChart, so
     // allCandles is still empty — that's why we also accept
     // payloadCandles as a fallback.
+    function statLabels(session) {
+        var ls = document.querySelectorAll('#chart-header-stats > div > span');
+        var keys = session ? ['stat.dayHigh', 'stat.dayLow', 'stat.dayVol'] : ['stat.high24', 'stat.low24', 'stat.vol24'];
+        for (var i = 0; i < ls.length && i < 3; i++) ls[i].textContent = CT[keys[i]];
+    }
     function apply24hStats(currentPrice, payloadCandles) {
         var candles = (allCandles && allCandles.length > 0) ? allCandles : (payloadCandles || []);
         if (payloadCandles && payloadCandles.length > candles.length) {
@@ -2667,6 +2694,15 @@
         var slice = candles.slice(startIdx);
         if (slice.length === 0) return;
         var refPrice = slice[0].open;
+        // A session venue (TWSE daily): the day's own bar, against the
+        // previous close — how a stock quote is read. A 24h window over
+        // daily bars would mix two sessions.
+        var session = curVenue && curVenue !== 'bingx';
+        if (session && candles.length >= 2) {
+            slice = candles.slice(-1);
+            refPrice = candles[candles.length - 2].close;
+        }
+        statLabels(session);
         var hi = slice[0].high, lo = slice[0].low, vol = 0;
         for (var j = 0; j < slice.length; j++) {
             if (slice[j].high > hi) hi = slice[j].high;
@@ -2683,15 +2719,83 @@
         h24Vol.textContent  = fmtVolAbs(vol);
     }
 
+    // Another venue (TWSE): only the timeframes it serves are clickable, the
+    // live poll stops (a daily close does not move), and a TWSE stock gets
+    // its fundamentals card. BingX payloads carry no venue/timeframes, which
+    // restores everything.
+    var curVenue = '';
+    var fundSym = null;
+    function syncVenue(data) {
+        if (data.symbol && data.symbol !== currentSym()) return;
+        curVenue = data.venue || '';
+        var tfs = data.timeframes && data.timeframes.length ? data.timeframes : null;
+        tfPills.forEach(function (p) {
+            var off = !!tfs && tfs.indexOf(p.dataset.tf) < 0;
+            p.disabled = off;
+            p.title = off ? CT['tf.venueOnly'] : '';
+            // The server answered with the venue's own timeframe (BTC 1h →
+            // 2330 asks 1h, gets 1d): follow it. Only for venue payloads, so
+            // a late BingX poll can never flip the pill the user just chose.
+            if (tfs && data.tf) p.classList.toggle('active', p.dataset.tf === data.tf);
+        });
+        if (tfs && data.tf && location.search.indexOf('tf=' + data.tf) < 0) {
+            history.replaceState({}, '', '/chart?symbol=' + encodeURIComponent(currentSym()) + '&tf=' + data.tf);
+        }
+        if (curVenue === 'twse') {
+            if (fundSym !== data.symbol) loadFund(data.symbol);
+        } else {
+            fundSym = null;
+            var card = document.getElementById('cs-fund');
+            if (card) card.hidden = true;
+        }
+    }
+    function loadFund(sym) {
+        fundSym = sym;
+        var card = document.getElementById('cs-fund'), grid = document.getElementById('cs-fund-grid');
+        if (!card || !grid) return;
+        fetch('/api/tw/fundamental?symbol=' + encodeURIComponent(sym))
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (fundSym !== sym) return;
+                if (!d) { card.hidden = true; return; }
+                function cell(label, val, cls) {
+                    return '<div><span>' + label + '</span><em' + (cls ? ' class="' + cls + '"' : '') + '>' + val + '</em></div>';
+                }
+                if (!d.found) {
+                    grid.innerHTML = '<div class="cs-fund-none">' + CT['fund.none'] + '</div>';
+                    card.hidden = false;
+                    return;
+                }
+                var f = d.fundamental;
+                function num(ok, v, suffix) { return ok ? v.toFixed(2) + (suffix || '') : '—'; }
+                function signed(ok, v) {
+                    if (!ok) return { t: '—', c: '' };
+                    return { t: (v >= 0 ? '+' : '') + v.toFixed(1) + '%', c: v >= 0 ? 'up' : 'down' };
+                }
+                var rev = signed(f.has_rev, f.rev_yoy_pct);
+                var revLabel = CT['fund.rev'] + (f.rev_month ? ' <small>' + String(f.rev_month).replace(/^(\d{3})(\d{2})$/, '$1/$2') + '</small>' : '');
+                grid.innerHTML =
+                    cell(CT['fund.pe'], num(f.has_pe && f.pe > 0, f.pe)) +
+                    cell(CT['fund.pb'], num(f.has_pb && f.pb > 0, f.pb)) +
+                    cell(CT['fund.yield'], num(f.has_yield, f.dividend_yield, '%')) +
+                    cell(revLabel, rev.t, rev.c) +
+                    cell(CT['fund.gm'], num(f.has_margin, f.gross_margin_pct, '%')) +
+                    cell(CT['fund.industry'], f.industry ? f.industry.replace(/[<>&]/g, '') : '—');
+                card.hidden = false;
+            })
+            .catch(function () { if (fundSym === sym) card.hidden = true; });
+    }
+
     function applyHeader(data) {
         var sig = data.signal || {};
         var diag = data.diagnose || {};
 
         // Left-tile: big price + 24h stats.
-        headerSym.textContent = (data.display || data.symbol || '?') + '-USDT';
+        headerSym.textContent = (data.display || data.symbol || '?') + (data.quote && data.quote !== 'USDT' ? '' : '-USDT');
         // Off the tradable list: hide trade actions, flag the engine score
         // as uncalibrated (CSS keys off body.view-only).
         if (typeof data.tradable === 'boolean') document.body.classList.toggle('view-only', !data.tradable);
+        if (!data.paginated) syncVenue(data);
         headerTf.textContent = data.tf || '?';
         var lastCandle = (data.candles && data.candles.length) ? data.candles[data.candles.length - 1] : null;
         // markPrice FIRST. The old order preferred lastCandle.close so the
@@ -3289,6 +3393,15 @@
                 // Switched away while this was in flight — painting now would
                 // show the previous symbol's bias under the new symbol's name.
                 if (sym !== currentSym()) return;
+                // A daily-only venue has no timeframes to align: hide the
+                // strip and the OI card instead of leaving the last symbol's.
+                el.hidden = !!(d && d.unsupported);
+                if (el.hidden) {
+                    el.innerHTML = '';
+                    var oiOff = document.getElementById('cs-oi');
+                    if (oiOff) oiOff.hidden = true;
+                    return;
+                }
                 if (!d || !d.tfs) return;
                 var html = '<div class="tf-bias-title">' + CT['tf.title'] + '</div>';
                 if (d.alignment && d.alignment.label) {
@@ -3991,6 +4104,8 @@
         // If a previous poll is still resolving, skip this tick so we
         // don't stack requests during transient network slowness.
         if (pollInFlight) return;
+        // A non-BingX venue serves closed daily bars: nothing to poll.
+        if (curVenue && curVenue !== 'bingx') return;
         pollInFlight = true;
         if (window.__chartDebug) console.log('[chart poll] tick', new Date().toISOString());
         fetch('/api/chart/data?symbol=' + encodeURIComponent(currentSym())

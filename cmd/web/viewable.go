@@ -26,11 +26,36 @@ import (
 
 // viewSym is a symbol a read-only path may show.
 type viewSym struct {
-	Sym      market.Symbol // the BingX contract code the data is fetched with
-	Key      string        // canonical form for URLs, selects and caches: "BTC", or "bingx:NCSKTSLA2USD-USDT"
-	Display  string        // for people: "BTC", "TSLA", "GOLD(XAU)"
+	Sym      market.Symbol // the BingX contract code the data is fetched with; "" on other venues
+	Key      string        // canonical form for URLs, selects and caches: "BTC", "bingx:NCSKTSLA2USD-USDT", "twse:2330"
+	Display  string        // for people: "BTC", "TSLA", "GOLD(XAU)", "2330 台積電"
 	Class    venue.Class   // "" when the catalog has not loaded
 	Tradable bool          // on the curated list
+
+	// Set only for a venue other than BingX (External). Such a symbol has
+	// no BingX contract, so every path that reads vs.Sym must branch on
+	// External first and fetch through MD instead.
+	Venue string
+	Code  string // the venue's own code, "2330"
+	Quote string // quote currency, "TWD"
+	MD    venue.MarketData
+}
+
+// External reports a symbol served by a venue other than BingX.
+func (v viewSym) External() bool { return v.MD != nil && v.Venue != bingxvenue.Name }
+
+// supportsTF reports whether the symbol's venue serves tf. BingX symbols
+// serve every chart timeframe.
+func (v viewSym) supportsTF(tf market.Timeframe) bool {
+	if !v.External() {
+		return true
+	}
+	for _, t := range v.MD.Timeframes() {
+		if t == tf {
+			return true
+		}
+	}
+	return false
 }
 
 // resolveViewable resolves a short name ("BTC"), a venue ID
@@ -46,7 +71,7 @@ func (s *server) resolveViewable(in string) (viewSym, error) {
 		_, err := resolveWebSymbol(in)
 		return viewSym{}, err
 	}
-	inst, _, err := s.venues.Lookup(in)
+	inst, md, err := s.venues.Lookup(in)
 	if err != nil {
 		if s.venues.Len() == 0 {
 			return viewSym{}, fmt.Errorf("unknown symbol %q (the symbol catalog has not loaded yet; list symbols: %s)", in, strings.Join(uiSymbols, " / "))
@@ -54,9 +79,11 @@ func (s *server) resolveViewable(in string) (viewSym, error) {
 		return viewSym{}, fmt.Errorf("unknown symbol %q: not on the list and not in the catalog", in)
 	}
 	if inst.Venue != bingxvenue.Name {
-		// P4 (twse) routes through the venue's own MarketData; until then
-		// every read path below fetches from the BingX client.
-		return viewSym{}, fmt.Errorf("symbol %q: venue %s has no chart support yet", in, inst.Venue)
+		// Another venue (twse): read through its own MarketData. Never
+		// tradable — trading paths resolve with resolveWebSymbol, which
+		// knows only BingX contracts.
+		return viewSym{Key: string(inst.ID), Display: inst.Display, Class: inst.Class,
+			Venue: inst.Venue, Code: inst.Code, Quote: inst.Quote, MD: md}, nil
 	}
 	sym := market.Symbol(inst.Code)
 	if market.Short(sym) != "" {
@@ -83,4 +110,13 @@ func instrumentsPath() string {
 		return p
 	}
 	return filepath.Join(filepath.Dir(journal.DefaultPath()), "instruments.json")
+}
+
+// twseCacheDir keeps TWSE's closed months (venue/twsevenue): TWSE_CACHE_DIR,
+// or twse_daily/ next to the journal. Losing it only costs refetches.
+func twseCacheDir() string {
+	if p := strings.TrimSpace(os.Getenv("TWSE_CACHE_DIR")); p != "" {
+		return p
+	}
+	return filepath.Join(filepath.Dir(journal.DefaultPath()), "twse_daily")
 }

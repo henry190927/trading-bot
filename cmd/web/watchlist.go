@@ -111,7 +111,11 @@ func (s *server) watchItems() ([]symItem, error) {
 			out = append(out, symItem{Key: k, Display: k, Stale: true})
 			continue
 		}
-		out = append(out, symItem{Key: vs.Key, Display: vs.Display, Class: vs.Class, Venue: "bingx", Tradable: vs.Tradable})
+		v := vs.Venue
+		if v == "" {
+			v = "bingx"
+		}
+		out = append(out, symItem{Key: vs.Key, Display: vs.Display, Class: vs.Class, Venue: v, Tradable: vs.Tradable, Quote: vs.Quote})
 	}
 	return out, nil
 }

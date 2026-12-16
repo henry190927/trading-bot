@@ -5726,3 +5726,15 @@ html[data-copilot="overlay"] .copilot { box-shadow: var(--shadow-modal); }
 .cmdk-tag { font-size: var(--fs-sm); padding: 1px 8px; border-radius: var(--r-pill); }
 .cmdk-enter { font-size: 13px; }
 .cmdk-foot { padding: 10px 18px; font-size: 12px; }
+
+/* ── TWSE (P4): a venue with daily bars only, and its fundamentals card ── */
+.chart-tf-pills .tf-pill:disabled { opacity: .35; cursor: not-allowed; }
+.chart-tf-pills .tf-pill:disabled:hover { background: transparent; }
+.cs-fund .cs-card-h { align-items: baseline; }
+.cs-fund-src { font-size: var(--fs-xs); color: var(--text-faint); }
+.cs-fund-grid { margin-top: var(--sp-2); padding-top: 0; border-top: 0; row-gap: var(--sp-3); }
+.cs-fund-grid span small { color: var(--text-faint); font-size: inherit; margin-left: 2px; }
+.cs-fund-grid em.up { color: var(--green); }
+.cs-fund-grid em.down { color: var(--red); }
+.cs-fund-none { grid-column: 1 / -1; font-size: var(--fs-sm); color: var(--text-dim); }
+.cs-fund-note { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); line-height: 1.5; }

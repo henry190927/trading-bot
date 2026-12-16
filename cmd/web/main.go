@@ -30,6 +30,7 @@ import (
 	"github.com/henry190927/trading-bot/macro"
 	"github.com/henry190927/trading-bot/venue"
 	"github.com/henry190927/trading-bot/venue/bingxvenue"
+	"github.com/henry190927/trading-bot/venue/twsevenue"
 )
 
 //go:embed templates/*.html static
@@ -125,6 +126,8 @@ func main() {
 	}
 	srv.venues = venue.NewRegistry(instrumentsPath(), log.Printf)
 	srv.venues.Register(bingxvenue.New(bxClient))
+	// Taiwan listed stocks + ETFs, daily bars, view only (design §5, P4).
+	srv.venues.Register(twsevenue.New(twseCacheDir()))
 	srv.copilot = newCopilot(srv, aiProvider, bxClient)
 	if srv.copilot.disabled != "" {
 		log.Printf("[copilot] off: %s", srv.copilot.disabled)
@@ -183,6 +186,7 @@ func main() {
 	r.GET("/chart", srv.handleChartPage)
 	r.GET("/api/chart/data", srv.handleChartData)
 	r.GET("/api/chart/bias", srv.handleChartBias)
+	r.GET("/api/tw/fundamental", srv.handleTWFundamental)
 	// Symbol catalog search + the server-side watchlist (watchlist.go).
 	r.GET("/api/instruments", srv.handleInstruments)
 	r.GET("/api/fit", srv.handleFitGet)
